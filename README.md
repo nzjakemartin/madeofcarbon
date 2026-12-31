@@ -49,6 +49,7 @@ The object photos come from Wikimedia Commons, except the apple cider vinegar, w
 | Baking soda | Michael Francis McCarthy | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | [Commons](https://commons.wikimedia.org/wiki/File:No_name_sans_nom_baking_soda.jpg) | background removed |
 | Apple cider vinegar | Jacob Martin | Jacob Martin’s own photo | | background removed |
 | Lithium-ion battery | Raimond Spekking | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:Anker_AstroMini_(2nd_Gen,_79AN7913S)_-_Li-Ion_battery-6200.jpg) | cell cut out, wires removed |
+| Paperclip | Convair / San Diego Air & Space Museum Archives (1964) | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:23_0052407_Convair_Negative_Image_-_Charactron_matrix_with_paperclip_03-04-1964_(53904200708).jpg) | paperclip cut out |
 
 The sources of the structures, models and scale-view images are named in the app, in each form's info panel and in the Scale view.
 
