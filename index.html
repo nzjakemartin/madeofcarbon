@@ -227,10 +227,10 @@ input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
 <input id="speed" type="range" min="0.5" max="12" step="0.5" value="1">
 <label for="zoom">Zoom <span id="zmv">1.0×</span></label>
 <input id="zoom" type="range" min="-1.74" max="2.58" step="0.02" value="0">
-<label for="fog">Fog distance <span id="fgv">10 Å</span></label>
-<input id="fog" type="range" min="5" max="50" step="1" value="10">
-<label for="pfog">Photo fog distance <span id="pfv">30 Å</span></label>
-<input id="pfog" type="range" min="5" max="100" step="1" value="30">
+<label for="fog">Fog distance <span id="fgv">20 Å</span></label>
+<input id="fog" type="range" min="5" max="50" step="1" value="20">
+<label for="pfog">Photo fog distance <span id="pfv">20 Å</span></label>
+<input id="pfog" type="range" min="5" max="100" step="1" value="20">
 <p id="pfh" class="small dim">Photo mode hides the controls and holds the camera still, so the fog can sit much further back. Drag to look and zoom still work.</p>
 </details>
 </div>
@@ -853,7 +853,7 @@ const G=new T.Group();scene.add(G);
 let dis=false,st=null,A=[],V0=12,V=12,R=16,half=3,big=false,atoms=new T.Group(),bonds=new T.Group(),grid=null,AP=[],AR=[],BE=[],BR=[],NB=0,BX=new Float32Array(0),BINN=[1,1,1],BINH=0,BINS=new Int32Array(1),BINA=new Int32Array(0),HS=new Int32Array(1),HJ=new Int32Array(0),HV=new Float32Array(0),HT=new Uint8Array(0);
 const C=new T.Vector3(),Q=new T.Vector3(),Minv=new T.Matrix3(),cell=[0,0,0];
 let trav=0,yaw=0,pitch=0,tween=null,auto=null,autoI=-1;const JOYX=3;
-let bondsOn=true,gridOn=false,size=.2,speed=1,cifSt=null,cifText='',ana=false,depth=1,fogK=10,fogDirty=false,ringsOn=false,RG=null,ringM=null,waterOn=false,zoom=1,photo=false,pfog=100,needDraw=false,tap=null;
+let bondsOn=true,gridOn=false,size=.2,speed=1,cifSt=null,cifText='',ana=false,depth=1,fogK=20,fogDirty=false,ringsOn=false,RG=null,ringM=null,waterOn=false,zoom=1,photo=false,pfog=100,needDraw=false,tap=null;
 const col=new T.Color();
 // fly-mode atoms and bonds are groups of level-of-detail meshes: full detail near the camera, simpler shapes further into the fog
 G.add(atoms,bonds);let AMs=[null,null,null],BMs=[null,null],AK=new Uint8Array(0),AIx=new Int32Array(0);
@@ -1899,7 +1899,7 @@ function frame(now){
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function boot(d){
  d=d||{};
- bondsOn=d.b??true;gridOn=d.g??false;ringsOn=d.rg??false;waterOn=d.wt??false;size=d.z??.2;speed=d.v??1;depth=d.dp??1;fogK=d.fv===10&&d.fk>=5?d.fk:10;/* carried-over settings from before the current 30 Å default start at 30 */zoom=d.zm??1;pfog=d.pf??100;
+ bondsOn=d.b??true;gridOn=d.g??false;ringsOn=d.rg??false;waterOn=d.wt??false;size=d.z??.2;speed=d.v??1;depth=d.dp??1;fogK=d.fv===20&&d.fk>=5?d.fk:20;/* carried-over settings from before the current 30 Å default start at 30 */zoom=d.zm??1;pfog=d.pf??100;
  if(d.cif){try{cifSt=textToStruct(d.cif,d.cn||'');cifText=d.cif;}catch(e){cifSt=null;}}
  if(d.cod){$('cod').value=d.cod;$('cod').dispatchEvent(new Event('input'));}
  if(d.p)$('paste').value=d.p;
@@ -1909,7 +1909,7 @@ function boot(d){
  $('load').remove();
  requestAnimationFrame(t=>{last=t;frame(t);});
 }
-window.claude?.hot?.snapshot?.(()=>({s:st&&st.id,b:VDEF?VDEF.b:bondsOn,g:gridOn,rg:ringsOn,wt:waterOn,z:VDEF?VDEF.z:size,v:speed,an:ana,dp:depth,fk:fogK,fv:10,zm:zoom,pf:pfog,a:!!auto,cif:cifText.length<=400000?cifText:'',cod:$('cod').value,p:$('paste').value.slice(0,400000)}));
+window.claude?.hot?.snapshot?.(()=>({s:st&&st.id,b:VDEF?VDEF.b:bondsOn,g:gridOn,rg:ringsOn,wt:waterOn,z:VDEF?VDEF.z:size,v:speed,an:ana,dp:depth,fk:fogK,fv:20,zm:zoom,pf:pfog,a:!!auto,cif:cifText.length<=400000?cifText:'',cod:$('cod').value,p:$('paste').value.slice(0,400000)}));
 const H=window.claude?.hot;
 H?.ready?H.ready(boot):boot(H?.data??{});
 }
@@ -2196,8 +2196,8 @@ function setIso(n){iso=n;if(!nuc||!nuc.g)return;nuc.extra.forEach(m=>nuc.g.remov
  const m=LM[curLM];if(m&&m.k==='nuc'){$('sch').textContent=ISO[n].h;cardText();}dirty=true;}
 const SH=k=>LMD.find(m=>m.k===k);
 const LMG=[
- {k:'desk',z:.06,c:'Table',h:'A mechanical pencil beside a 30 cm steel rule',p:'The same table, with a mechanical pencil lying next to the diamond. Its lead is 0.7 mm thick. Drag the slider, pinch or press Play to zoom into the lead.'},
- {k:'lead',z:1.2e-3,c:'Lead',h:'A 0.7 mm pencil lead',p:'Pencil “lead” has no lead in it: it is fine graphite powder mixed with clay, pressed into a rod and fired. Harder grades hold more clay, softer ones more graphite. Writing smears flakes of graphite onto the paper. The photo shows a line drawn with a soft pencil, seen in an electron microscope: the graphite lies as a dark film over the fibres of the paper.',ph:'lead'},
+ {k:'desk',z:.06,c:'Table',h:'A pencil beside a 30 cm steel rule',p:'The same table, with an HB pencil lying next to the diamond. Its lead is a rod of graphite and clay about 2 mm thick, sharpened to a point. Drag the slider, pinch or press Play to zoom into the tip.'},
+ {k:'lead',z:1.2e-3,c:'Lead',h:'The sharpened tip of the lead',p:'Pencil “lead” has no lead in it: it is fine graphite powder mixed with clay, pressed into a rod and fired. Harder grades hold more clay, softer ones more graphite. Writing smears flakes of graphite onto the paper. The photo shows a line drawn with a soft pencil, seen in an electron microscope: the graphite lies as a dark film over the fibres of the paper.',ph:'lead'},
  SH('hair'),
  {k:'plate',z:12e-6,c:'Platelets',h:'Graphite platelets, a few µm across',p:'Inside the lead, flat graphite platelets lie packed together with the clay that binds them. In the electron micrograph (Photo) they look wavy, which Lin and co-workers put down to squeezing when the lead is made. The platelets drawn here follow that picture; their positions are not measured.',ph:'plate'},
  SH('rbc'),SH('virus'),SH('hb'),SH('dna'),
@@ -2215,7 +2215,7 @@ const PH={
  polio:{src:'scale/polio.jpg',cap:'Poliovirus particles in a transmission electron microscope (negative stain, 1975). Each pale dot is one virus.',cr:'CDC / Dr Fred Murphy, Sylvia Whitfield. Public domain (CDC Public Health Image Library, ID 1875).'}
 };
 const LABG={atom:['Carbon atom','0.142 nm'],cell:['Unit cell','0.246 × 0.671 nm'],bond:['C–C bond','0.142 nm']};
-const LAB={plate:['Graphite platelet','12 µm'],lead:['Pencil lead','0.7 mm'],atom:['Carbon atom','0.154 nm'],core:['1s electrons','0.06 nm'],nuc:['Carbon-12 nucleus','5 fm'],proton:['Proton','1.7 fm'],gem:['1-carat diamond','6.6 mm'],hair:['Human hair','70 µm'],rbc:['Red blood cell','7.8 µm'],virus:['Poliovirus','33 nm'],hb:['Haemoglobin','6.5 nm'],dna:['DNA','2 nm'],cell:['Unit cell','0.357 nm'],bond:['C–C bond','0.154 nm']};
+const LAB={plate:['Graphite platelet','12 µm'],lead:['Pencil lead tip','0.8 mm'],atom:['Carbon atom','0.154 nm'],core:['1s electrons','0.06 nm'],nuc:['Carbon-12 nucleus','5 fm'],proton:['Proton','1.7 fm'],gem:['1-carat diamond','6.6 mm'],hair:['Human hair','70 µm'],rbc:['Red blood cell','7.8 µm'],virus:['Poliovirus','33 nm'],hb:['Haemoglobin','6.5 nm'],dna:['DNA','2 nm'],cell:['Unit cell','0.357 nm'],bond:['C–C bond','0.154 nm']};
 
 let ren=null,scene,cam,built=false,isOpen=false,dirty=true,raf=0,last=0,maxPt=64;
 let logZ=-1.5,logMax=-1.5;const logMin=L10(1.0e-15);
@@ -2278,21 +2278,31 @@ function build(){
   const st2=new T.Mesh(new T.CylinderGeometry(.0036,.0042,GEM_H-.002+1e-3,48),new T.MeshPhongMaterial({color:0xdfeaf2,transparent:true,opacity:.28,shininess:90,depthWrite:false}));
   st2.position.set(0,YT+(GEM_H-.002+1e-3)/2,0);st2.renderOrder=2;
   SC.desk=new T.Group();SC.desk.add(tb,rt,rs,st2);scene.add(SC.desk);
-  // a mechanical pencil lying on the table behind the stone (metres): 0.7 mm lead, metal sleeve and cone, ribbed grip, barrel, clip
-  const pen=new T.Group(),RG=.0043,ax0=YT+RG;
-  const prof=[[0,0],[3.5e-4,0],[3.5e-4,2.5e-3],[6e-4,2.5e-3],[6e-4,6.5e-3],[1.05e-3,6.6e-3],[3.9e-3,1.9e-2],[4.0e-3,2.0e-2]];
-  for(let k=0;k<15;k++){const y=2.05e-2+k*2e-3;prof.push([RG-2e-4,y],[RG,y+5e-4],[RG,y+1.5e-3],[RG-2e-4,y+2e-3]);}
-  prof.push([3.95e-3,5.1e-2],[3.95e-3,1.36e-1],[3.75e-3,1.37e-1],[3.75e-3,1.45e-1],[3.2e-3,1.47e-1],[0,1.47e-1]);
-  const lg=new T.LatheGeometry(prof.map(([r,y])=>new T.Vector2(r,y)),40);
-  // colour bands by distance along the pencil: lead, metal, grip, barrel, cap
-  const pc=[],pp=lg.attributes.position,cLead=new T.Color(0x2b2d30),cMet=new T.Color(0xc9ced2),cGrip=new T.Color(0x3a3f45),cBar=new T.Color(0x23405a),cCap=new T.Color(0xc9ced2);
-  for(let i=0;i<pp.count;i++){const y=pp.getY(i),c=y<2.5e-3?cLead:y<2.02e-2?cMet:y<5.05e-2?cGrip:y<1.365e-1?cBar:cCap;pc.push(c.r,c.g,c.b);}
-  lg.setAttribute('color',new T.Float32BufferAttribute(pc,3));lg.computeVertexNormals();
-  const pm2=new T.MeshStandardMaterial({vertexColors:true,metalness:.45,roughness:.4,envMap:env});const pb=new T.Mesh(lg,pm2);pen.add(pb);
-  const clip=new T.Mesh(new T.BoxGeometry(1.6e-3,5.5e-2,9e-4),new T.MeshStandardMaterial({color:0xc9ced2,metalness:.85,roughness:.2,envMap:env}));clip.position.set(0,1.1e-1,RG+3e-4);pen.add(clip);
+  // a sharpened wooden HB pencil lying on the table behind the stone (metres), like the pencil on the Objects board:
+  // 2 mm graphite-and-clay lead sharpened to a point, bare wood cone, hexagonal yellow-orange barrel, metal ferrule, pink eraser
+  const pen=new T.Group(),RO=3.9e-3,RI=RO*Math.cos(Math.PI/6),ax0=YT+RI,LT=5e-3,WT=2.2e-2,BE=1.58e-1,FE=1.7e-1,EE=1.76e-1;
+  const lr=y=>1.2e-4+(1e-3-1.2e-4)*Math.min(1,y/LT);SC.lr=lr(1.5e-3);
+  const tipProf=[[0,0],[1.2e-4,0],[1e-3,LT],[RI*.99,WT],[0,WT]];
+  const tg=new T.LatheGeometry(tipProf.map(([r,y])=>new T.Vector2(r,y)),48);
+  const tc=[],tp=tg.attributes.position,cLead=new T.Color(0x3b3d40),cWood=new T.Color(0xdcb68c);
+  for(let i=0;i<tp.count;i++){const c=tp.getY(i)<=LT+1e-6?cLead:cWood;tc.push(c.r,c.g,c.b);}
+  tg.setAttribute('color',new T.Float32BufferAttribute(tc,3));tg.computeVertexNormals();
+  pen.add(new T.Mesh(tg,new T.MeshStandardMaterial({vertexColors:true,metalness:.25,roughness:.55,envMap:env})));
+  const bar=new T.Mesh(new T.CylinderGeometry(RO,RO,BE-WT,6,1,false),new T.MeshStandardMaterial({color:0xd06a02,metalness:0,roughness:.6,envMap:env,flatShading:true}));
+  bar.position.y=(WT+BE)/2;pen.add(bar);
+  const fer=new T.Mesh(new T.CylinderGeometry(RI*1.02,RI*1.02,FE-BE,48,1,false),new T.MeshStandardMaterial({color:0xc9ced2,metalness:.85,roughness:.25,envMap:env}));
+  fer.position.y=(BE+FE)/2;pen.add(fer);
+  for(const yb of [BE+3e-3,FE-3e-3]){const band=new T.Mesh(new T.CylinderGeometry(RI*1.03,RI*1.03,1.2e-3,48,1,false),new T.MeshStandardMaterial({color:0x8a9096,metalness:.85,roughness:.3,envMap:env}));band.position.y=yb;pen.add(band);}
+  const erP=[[RI*.96,FE],[RI*.96,EE-1.2e-3],[RI*.8,EE-2e-4],[0,EE]];
+  pen.add(new T.Mesh(new T.LatheGeometry(erP.map(([r,y])=>new T.Vector2(r,y)),48),new T.MeshStandardMaterial({color:0xd06a84,metalness:0,roughness:.85})));
   const ud=new T.Vector3(1,0,-.42).normalize(),tip=new T.Vector3(.011,ax0,-.009);SC.ud=ud.clone();
-  pen.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),ud);pen.rotateY(.6);pen.position.copy(tip);SC.desk.add(pen);
-  SC.tip.copy(tip).addScaledVector(ud,1.0e-3);SC.tip.y=ax0+3.5e-4;SC.yt=YT;}
+  pen.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),ud);
+  // spin the pencil about its own axis so a flat face of the hexagon rests on the table
+  {let best=0,bestY=-1;const v=new T.Vector3(),q0=pen.quaternion.clone();
+   for(let d=0;d<60;d++){pen.quaternion.copy(q0);pen.rotateY(d*Math.PI/180);let mn=1;for(let k=0;k<6;k++){v.set(RO*Math.sin(k*Math.PI/3),0,RO*Math.cos(k*Math.PI/3)).applyQuaternion(pen.quaternion);mn=Math.min(mn,v.y);}if(mn>bestY){bestY=mn;best=d;}}
+   pen.quaternion.copy(q0);pen.rotateY(best*Math.PI/180);}
+  pen.position.copy(tip);SC.desk.add(pen);
+  SC.tip.copy(tip).addScaledVector(ud,1.5e-3);SC.tip.y=ax0+SC.lr;SC.yt=YT;}
  floorG=new T.Mesh(new T.PlaneGeometry(800,800),new T.MeshStandardMaterial({color:0x2a2f33,metalness:.5,roughness:.36,envMap:env,transparent:true}));floorG.rotation.x=-Math.PI/2;floorG.renderOrder=-1;floorG.visible=false;scene.add(floorG);
  // graphite platelets with clay grains between them (µm), a sketch after the electron micrograph; the zoom point sits on the flat one in the middle
  {const g=new T.Group(),rnd=(s=>()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;})(7),M4=new T.Matrix4(),q4=new T.Quaternion(),e4=new T.Euler(),s4=new T.Vector3(),p4=new T.Vector3();
@@ -2592,7 +2602,7 @@ function hairBuild(){
  const bez=(A,TA,Bp,n,out)=>{const L=Math.hypot(Bp[0]-A[0],Bp[1]-A[1]),c1=[A[0]+TA[0]*.45*L,A[1]+TA[1]*.45*L],c2=[Bp[0]-.5*L,Bp[1]];
   for(let i=1;i<=n;i++){const t=i/n,v=1-t;out.push([v*v*v*A[0]+3*v*v*t*c1[0]+3*v*t*t*c2[0]+t*t*t*Bp[0],v*v*v*A[1]+3*v*v*t*c1[1]+3*v*t*t*c2[1]+t*t*t*Bp[1]]);}};
  if(PATH==='g'&&SC.ud){const ud=SC.ud,du=d.x*ud.x+d.z*ud.z;h=new T.Vector3(-ud.z,0,ud.x).normalize();P0=ud.clone().multiplyScalar((du>=0?1:-1)*Math.max(1.1e-4,Math.abs(du)*it.off));
-  const Rc=.35e-3+R,yc=-.35e-3,phiD=1.05;for(let i=0;i<=14;i++){const a=phiD*i/14;half.push([Rc*Math.sin(a),yc+Rc*Math.cos(a)]);}
+  const Rc=(SC.lr||.35e-3)+R,yc=-(SC.lr||.35e-3),phiD=1.05;for(let i=0;i<=14;i++){const a=phiD*i/14;half.push([Rc*Math.sin(a),yc+Rc*Math.cos(a)]);}
   bez(half[half.length-1],[Math.cos(phiD),-Math.sin(phiD)],[3.4e-3,tab],40,half);}
  else{h=perp.clone();P0=d.clone().multiplyScalar(it.off);const al=34.5*Math.PI/180,rg=GEM_D/2,rt=.53*rg/Math.cos(Math.PI/8),ta=Math.tan(al);
   half.push([0,R],[rt*.5,R],[rt,R]);for(let i=1;i<=10;i++){const t=rt+(rg-rt)*i/10;half.push([t,-(t-rt)*ta+R/Math.cos(al)]);}
@@ -2693,7 +2703,7 @@ function hud(Z){
   place(k,p,it.s/Z/u*(k==='hair'?3:1));}
  if(latG&&latG.visible&&Z<1.6e-9&&Z>1.8e-10){const s1=1e-10/Z;if(latG.userData.cell)place('cell',latG.userData.cell.clone().multiplyScalar(s1),3.567e-10/Z/u);
   if(latG.userData.bond&&Z<.6e-9)place('bond',latG.userData.bond.clone().multiplyScalar(s1),1.545e-10/Z/u*1.4);}
- if(PATH==='g'&&SC.desk&&SC.desk.visible&&Z<.012)place('lead',new T.Vector3(0,4e-4/Z,0),.7e-3/Z/u);
+ if(PATH==='g'&&SC.desk&&SC.desk.visible&&Z<.012)place('lead',new T.Vector3(0,1.15*(SC.lr||3.5e-4)/Z,0),2*(SC.lr||3.5e-4)/Z/u);
  if(rho.g.visible){const s1=1e-10/Z;if(rho.ra.material.opacity>.3)place('atom',new T.Vector3(0,(PATH==='g'?.73:.79)*s1,0),1.545e-10/Z/u);if(rho.rc.material.opacity>.3)place('core',new T.Vector3(0,.31*s1,0),.6e-10/Z/u);}
  if(nuc.g.visible){const s1=1e-15/Z;if(Z>2.5e-15)place('nuc',new T.Vector3(0,3.6*s1,0),5e-15/Z/u);else place('proton',nuc.front.clone().add(new T.Vector3(0,.84,0)).multiplyScalar(s1),1.7e-15/Z/u);}
  for(const c of cubes){if(!c.m.visible)continue;const fr=c.L/(2*Z);if(fr<.12||fr>1.4)continue;const k='cube'+c.t;
@@ -2715,7 +2725,7 @@ function go(i){if(orbMode!=='c'&&LM[i]&&!['bond','atom','core'].includes(LM[i].k
 function cardText(){const m=LM[curLM];if(!m)return;const at=m.k==='bond'||m.k==='atom'||m.k==='core';const t=m.k==='nuc'?ISO[iso].p:at&&CTXT[orbMode]?CTXT[orbMode]:at&&!isC(orbMode)?(typeof ORBTXT[orbMode]==='object'?ORBTXT[orbMode][PATH]:ORBTXT[orbMode]):m.p;if($('scp').textContent!==t)$('scp').textContent=t;}
 function chips(){$('scchips').innerHTML=LM.map((m,i)=>`<button data-i="${i}" aria-pressed="false">${m.c}</button>`).join('');}
 function setPath(p){
- PATH=p;LM=LMS[p];SC.th=p==='g'?3.5e-4:GEM_H/2;if(p==='g')SC.o.copy(SC.tip).negate();else SC.o.set(0,0,0);
+ PATH=p;LM=LMS[p];SC.th=p==='g'?(SC.lr||3.5e-4):GEM_H/2;if(p==='g')SC.o.copy(SC.tip).negate();else SC.o.set(0,0,0);
  document.querySelectorAll('#scpath button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p===p)));
  $('scob').innerHTML=p==='g'?'<div class="g"><span>Crystal</span><button data-o="c">All</button><button data-o="cs" aria-label="sigma network">σ</button><button data-o="cp" aria-label="pi network">π</button></div><div class="g"><span>Atom</span><button data-o="1s">1s</button><button data-o="2s">2s</button><button data-o="2px" aria-label="2 p x">2p<sub>x</sub></button><button data-o="2py" aria-label="2 p y">2p<sub>y</sub></button><button data-o="h" aria-label="s p 2 hybrids">sp<sup>2</sup></button><button data-o="2pz" aria-label="2 p z">2p<sub>z</sub></button></div>'
   :'<div class="g"><button data-o="c">Crystal</button><button data-o="1s">1s</button><button data-o="2s">2s</button><button data-o="2p">2p</button><button data-o="h" aria-label="s p 3 hybrids">sp<sup>3</sup></button></div>';
