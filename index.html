@@ -229,8 +229,8 @@ input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
 <input id="zoom" type="range" min="-1.74" max="2.58" step="0.02" value="0">
 <label for="fog">Fog distance <span id="fgv">30 Å</span></label>
 <input id="fog" type="range" min="5" max="50" step="1" value="30">
-<label for="pfog">Photo fog distance <span id="pfv">100 Å</span></label>
-<input id="pfog" type="range" min="15" max="100" step="1" value="100">
+<label for="pfog">Photo fog distance <span id="pfv">30 Å</span></label>
+<input id="pfog" type="range" min="5" max="100" step="1" value="30">
 <p id="pfh" class="small dim">Photo mode hides the controls and holds the camera still, so the fog can sit much further back. Drag to look and zoom still work.</p>
 </details>
 </div>
@@ -1439,7 +1439,8 @@ $('jumps').addEventListener('click',e=>{const b=e.target.closest('button[data-j]
 $('envs').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b&&(!st||b.dataset.s!==st.id))pick(b.dataset.s);});
 // mouse: the wheel scrolls the crystal list sideways, and click-and-drag pulls it along without choosing a crystal
 {const ch=$('chips');let dx0=null,sl0=0,moved=false;
- let tgt=null,raf2=0;const ease=()=>{const c=ch.scrollLeft,dd=tgt-c;if(Math.abs(dd)<1){ch.scrollLeft=tgt;tgt=null;raf2=0;return;}ch.scrollLeft=c+dd*.25;raf2=requestAnimationFrame(ease);};
+ let tgt=null,raf2=0,lastC=-1;const ease=()=>{const c=ch.scrollLeft,dd=tgt-c;if(Math.abs(dd)<2||c===lastC){ch.scrollLeft=tgt;tgt=null;raf2=0;lastC=-1;return;}lastC=c;ch.scrollLeft=c+dd*.25;raf2=requestAnimationFrame(ease);};
+ ch.addEventListener('pointerdown',()=>{if(raf2)cancelAnimationFrame(raf2);raf2=0;tgt=null;lastC=-1;},true);
  ch.addEventListener('wheel',e=>{if(ch.scrollWidth<=ch.clientWidth)return;if(Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;/* sideways swipes scroll natively */
   const max=ch.scrollWidth-ch.clientWidth,base=tgt===null?ch.scrollLeft:tgt,nt=Math.max(0,Math.min(max,base+e.deltaY*(e.deltaMode===1?32:1)));if(nt===base)return;e.preventDefault();tgt=nt;if(!raf2)raf2=requestAnimationFrame(ease);},{passive:false});
  ch.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0)return;dx0=e.clientX;sl0=ch.scrollLeft;moved=false;});
@@ -1529,7 +1530,7 @@ function photoCheck(){
 }
 function photoSoon(){if(!photo)return;clearTimeout(phT);phT=setTimeout(photoCheck,400);}
 function enterPhoto(){
- if(photo||!st)return;photo=true;if(auto)stop();tween=null;keys.clear();jx=jy=0;hold=0;jid=null;knob.style.transform='';
+ if(photo||!st)return;if(!window.__pfTouched){pfog=Math.max(5,Math.min(50,fogK));$('pfog').value=pfog;$('pfv').textContent=pfog+' Å';}photo=true;if(auto)stop();tween=null;keys.clear();jx=jy=0;hold=0;jid=null;knob.style.transform='';
  document.body.classList.add('photo');toast('Drawing…',0);
  setTimeout(()=>{if(!photo)return;photoBuild();
   toast((V<pfog-.5?'Fog limited to '+Math.round(V)+' Å at this zoom. ':'')+(coarse()?'Drag to look, pinch to zoom. Tap once to bring the controls back.':'Drag to look, scroll or + − to zoom. Click once or press Esc to bring the controls back.'),4000);},60);
@@ -1765,7 +1766,7 @@ $('tbx').addEventListener('click',()=>{bxAuto=false;},true);
 $('cutb').addEventListener('click',()=>{cutOn=!cutOn;tog('cutb',cutOn);{const hv=halfView();if(hv){tween={y0:yaw,p0:pitch,y1:angTo(yaw,hv[0]),p1:hv[1],t:0};}}toast(cutOn?(st&&st.half&&st.half.t||''):'',4500);boxBuild();});
 $('tbx').addEventListener('click',()=>boxv?exitBox():enterBox());
 $('tp').addEventListener('click',enterPhoto);
-$('pfog').addEventListener('input',e=>{pfog=+e.target.value;$('pfv').textContent=pfog+' Å';});
+$('pfog').addEventListener('input',e=>{window.__pfTouched=true;pfog=+e.target.value;$('pfv').textContent=pfog+' Å';});
 function setAna(on){ana=on;tog('ta',on);['depl','dep','dph'].forEach(id=>$(id).hidden=!on);}
 $('ta').addEventListener('click',()=>setAna(!ana));
 $('dep').addEventListener('input',e=>{depth=+e.target.value;outs();});
