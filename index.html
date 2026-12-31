@@ -3,7 +3,7 @@
 <head><script>(()=>{try{const m=/^#3d(?:\/(.*))?$/i.exec(location.hash||'');if(m){window.__want3d=true;history.replaceState(null,'',location.pathname+location.search+(m[1]?'#'+m[1]:''));}}catch(e){}})();</script><script>try{window.__hash0=(location.hash||"").replace(/^#/,"").trim();}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Made of Carbon preview: new forms</title>
+<title>Made of Carbon</title>
 <meta name="description" content="Fly through carbon at the scale of atoms: 64 materials and 206 forms, from diamond and graphite to soot, DNA, plastics and the CO₂ in the air, each with how its model was made and what it leaves out. By the Curtin Carbon Group.">
 <meta name="theme-color" content="#eceeef">
 <meta property="og:title" content="Made of Carbon">
@@ -141,7 +141,7 @@ h1{margin:0 0 8px;font-size:24px;line-height:1.05;font-weight:800;letter-spacing
 <p id="load">Loading the 3D engine…</p>
 <div id="ui">
 <header>
-<div class="ttl"><h1>Made of Carbon</h1><button id="objb" aria-haspopup="dialog">Objects</button><button id="scb" aria-haspopup="dialog">Scale</button><button id="mapb" aria-haspopup="dialog">Map</button><button id="aboutb" aria-haspopup="dialog">About</button></div>
+<div class="ttl"><h1><svg class="tlogo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" fill="#cc9900"/><path d="M16 6.5 24.2 11.25v9.5L16 25.5 7.8 20.75v-9.5Z" fill="none" stroke="#111" stroke-width="2.6" stroke-linejoin="miter"/></svg>Made of Carbon</h1><button id="objb" aria-haspopup="dialog">Objects</button><button id="scb" aria-haspopup="dialog">Scale</button><button id="mapb" aria-haspopup="dialog">Map</button><button id="aboutb" aria-haspopup="dialog">About</button></div>
 <div id="chips" role="toolbar" aria-label="Choose a material"></div>
 </header>
 
@@ -1875,7 +1875,7 @@ function draw(){
 let last=0,hudT=0;
 function frame(now){
  const dt=Math.min(.05,(now-last)/1000||0);last=now;
- if(window.__scOpen){requestAnimationFrame(frame);return;}
+ if(window.__scOpen){requestAnimationFrame(frame);return;}  if(window.__pauseDraw&&window.__pauseDraw(now)){requestAnimationFrame(frame);return;}
  if(photo){if(needDraw){needDraw=false;cam.rotation.set(pitch,yaw,0);cam.updateMatrixWorld();draw();}requestAnimationFrame(frame);return;}
  if(boxv){if(tween){tween.t=Math.min(1,tween.t+dt/.7);const s=tween.t*tween.t*(3-2*tween.t);yaw=tween.y0+(tween.y1-tween.y0)*s;pitch=tween.p0+(tween.p1-tween.p0)*s;if(tween.t>=1)tween=null;}cam.rotation.set(pitch,yaw,0);cam.updateMatrixWorld();cam.getWorldDirection(fw);cam.position.copy(bxF?bxF.c:(SURF.on&&SURF.piv?SURF.piv:C)).addScaledVector(fw,-bxDist);cam.updateMatrixWorld();if(SURF.on)surfLOD();draw();if(!dis)triad();requestAnimationFrame(frame);return;}
  if(fogDirty&&st){fogDirty=false;fogSet();if(big)recentre();else cloud(C.clone());}
@@ -2874,5 +2874,11 @@ try{if(!window.__want3d&&!window.__hash0)open();}catch(e){}})();</script>
 const go=()=>{let n=0;const t=setInterval(()=>{if(on()||++n>40)clearInterval(t);},250);};
 if(window.__want3d){if(document.readyState==='complete')go();else addEventListener('load',go);}
 addEventListener('hashchange',()=>{const m=/^#3d(?:\/(.*))?$/i.exec(location.hash||'');if(!m)return;history.replaceState(null,'',location.pathname+location.search+(m[1]?'#'+m[1]:''));go();});
-window.__go3d=go;})();</script><style>.ablogos{display:flex;flex-wrap:wrap;align-items:center;gap:18px 28px;margin:18px 0 6px}.ablogos a{display:block;line-height:0}.ablogos a:first-child img{height:44px;width:auto}.ablogos a:last-child img{height:40px;width:auto}@media (min-width:431px){.ttl #objb,.ttl #scb,.ttl #mapb,.ttl #aboutb{min-height:30px;height:30px;padding:0 12px;font-size:13px;font-weight:700;background:var(--panel);box-shadow:0 2px 10px rgba(16,36,43,.08);align-self:center;margin:0}}</style></body>
+window.__go3d=go;})();</script><style>.ablogos{display:flex;flex-wrap:wrap;align-items:center;gap:18px 28px;margin:18px 0 6px}.ablogos a{display:block;line-height:0}.ablogos a:first-child img{height:44px;width:auto}.ablogos a:last-child img{height:40px;width:auto}.ttl h1{display:inline-flex;align-items:center;gap:.32em}.ttl h1 .tlogo{width:1.05em;height:1.05em;flex:none;display:block}@media (max-width:430px){.ttl{gap:3px}.ttl h1{font-size:16.5px;gap:4px}.ttl #objb,.ttl #scb,.ttl #mapb,.ttl #aboutb{padding:0 4px}}@media (max-width:370px){.ttl h1{font-size:15px;gap:3px}.ttl #objb,.ttl #scb,.ttl #mapb,.ttl #aboutb{padding:0 3px;letter-spacing:0}}@media (min-width:431px){.ttl #objb,.ttl #scb,.ttl #mapb,.ttl #aboutb{min-height:30px;height:30px;padding:0 12px;font-size:13px;font-weight:700;background:var(--panel);box-shadow:0 2px 10px rgba(16,36,43,.08);align-self:center;margin:0}}</style><script>(()=>{let chipT=0,openT=0;
+const ch=document.getElementById('chips');
+if(ch){const bump=()=>{chipT=performance.now()+300;};
+ ['scroll','wheel','touchmove','pointermove'].forEach(ev=>ch.addEventListener(ev,e=>{if(ev==='pointermove'&&!e.buttons)return;bump();},{passive:true}));}
+window.__pauseDraw=now=>{if(now<chipT)return true;
+ if(document.querySelector('#objs.on,#about.on,#cmap.on')){if(!openT)openT=now;return now-openT>400;}
+ openT=0;return false;};})();</script></body>
 </html>
