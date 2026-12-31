@@ -256,7 +256,7 @@ body:not(.lvx) #xp{display:none}
 <footer>
 <div class="pad"><div id="joy" aria-hidden="true"><div id="knob"></div></div><div id="ud"><button id="up" aria-label="Rise">▲</button><button id="dn" aria-label="Sink">▼</button></div></div>
 <div class="fly"><span class="dim">Fly along</span><span id="dirs"></span></div>
-<p id="hint" class="small dim">Drag to look around. WASD or arrow keys to move, E and Q to rise and sink, scroll to glide, pinch or + and − to zoom, P for photo mode. Drop a .cif or .pdb file anywhere to load it.</p>
+<p id="hint" class="small dim">Drag to look around. WASD or arrow keys to move, E and Q to rise and sink, pinch or + and − to zoom, P for photo mode. Drop a .cif or .pdb file anywhere to load it.</p>
 </footer>
 </div>
 
@@ -1439,8 +1439,9 @@ $('jumps').addEventListener('click',e=>{const b=e.target.closest('button[data-j]
 $('envs').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b&&(!st||b.dataset.s!==st.id))pick(b.dataset.s);});
 // mouse: the wheel scrolls the crystal list sideways, and click-and-drag pulls it along without choosing a crystal
 {const ch=$('chips');let dx0=null,sl0=0,moved=false;
- ch.addEventListener('wheel',e=>{if(ch.scrollWidth<=ch.clientWidth)return;const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
-  const sl=ch.scrollLeft;ch.scrollLeft+=d*(e.deltaMode===1?32:1);if(ch.scrollLeft!==sl)e.preventDefault();},{passive:false});
+ let tgt=null,raf2=0;const ease=()=>{const c=ch.scrollLeft,dd=tgt-c;if(Math.abs(dd)<1){ch.scrollLeft=tgt;tgt=null;raf2=0;return;}ch.scrollLeft=c+dd*.25;raf2=requestAnimationFrame(ease);};
+ ch.addEventListener('wheel',e=>{if(ch.scrollWidth<=ch.clientWidth)return;if(Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;/* sideways swipes scroll natively */
+  const max=ch.scrollWidth-ch.clientWidth,base=tgt===null?ch.scrollLeft:tgt,nt=Math.max(0,Math.min(max,base+e.deltaY*(e.deltaMode===1?32:1)));if(nt===base)return;e.preventDefault();tgt=nt;if(!raf2)raf2=requestAnimationFrame(ease);},{passive:false});
  ch.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0)return;dx0=e.clientX;sl0=ch.scrollLeft;moved=false;});
  window.addEventListener('pointermove',e=>{if(dx0===null)return;const d=e.clientX-dx0;if(!moved&&Math.abs(d)>5){moved=true;ch.classList.add('drag');}if(moved)ch.scrollLeft=sl0-d;});
  window.addEventListener('pointerup',()=>{if(dx0===null)return;dx0=null;ch.classList.remove('drag');if(moved)setTimeout(()=>{moved=false;},0);});
@@ -1783,7 +1784,7 @@ for(const t of ['pointerup','pointercancel'])cv.addEventListener(t,e=>{
  else photoSoon();
  drags.delete(e.pointerId);if(!drags.size)cv.style.cursor='grab';});
 const fw=new T.Vector3(),rt=new T.Vector3(),UP=new T.Vector3(),Y=new T.Vector3(0,1,0),vel=new T.Vector3(),qw=new T.Vector3();
-cv.addEventListener('wheel',e=>{e.preventDefault();if(boxv&&!e.ctrlKey&&!e.metaKey){bxDist=Math.min(6*half+20,Math.max(1.5,bxDist*Math.exp(e.deltaY*.0015)));cam.far=bxDist+2*half+10;cam.updateProjectionMatrix();return;}if(photo||e.ctrlKey||e.metaKey){setZoom(zoom*Math.exp(-e.deltaY*.01));return;}cam.updateMatrixWorld();cam.getWorldDirection(fw);const s=-e.deltaY*.01;cam.position.addScaledVector(fw,s);trav+=Math.abs(s);wrap();},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();if(boxv&&!e.ctrlKey&&!e.metaKey){bxDist=Math.min(6*half+20,Math.max(1.5,bxDist*Math.exp(e.deltaY*.0015)));cam.far=bxDist+2*half+10;cam.updateProjectionMatrix();return;}if(photo||e.ctrlKey||e.metaKey){setZoom(zoom*Math.exp(-e.deltaY*.01));return;}},{passive:false});
 
 // joystick and rise/sink
 const joy=$('joy'),knob=$('knob');let jid=null,jx=0,jy=0,hold=0;
@@ -2882,5 +2883,5 @@ window.__pauseDraw=now=>{if(now<chipT)return true;
  if(document.querySelector('#objs.on,#about.on,#cmap.on')){if(!openT)openT=now;return now-openT>400;}
  openT=0;return false;};})();</script><script>(()=>{const h=document.querySelector('#ui header');if(!h)return;
 const set=()=>{const b=Math.ceil(h.getBoundingClientRect().bottom)+4;document.documentElement.style.setProperty('--hdr',b+'px');};
-set();if(window.ResizeObserver)new ResizeObserver(set).observe(h);addEventListener('resize',set);})();</script></body>
+set();if(window.ResizeObserver)new ResizeObserver(set).observe(h);addEventListener('resize',set);})();</script><style>#keys{display:none}@media (pointer:fine) and (min-width:760px){#keys{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:3;display:grid;gap:7px;padding:10px 12px;background:#f3f7f8;border:1px solid var(--line);font:600 12px/1 "Instrument Sans",system-ui,sans-serif;color:#111;pointer-events:none}#keys .kr{display:flex;align-items:center;gap:4px}#keys b{font-weight:600;margin:0 8px 0 4px}#keys kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 4px;border:1px solid #111;border-bottom-width:3px;background:#fff;font:600 12px/1 "IBM Plex Mono",ui-monospace,monospace;color:#111;border-radius:3px}#keys .kwasd{display:inline-grid;grid-template-columns:repeat(3,auto);gap:3px}#keys .kmouse{width:15px;height:22px;border:1.5px solid #111;border-radius:8px;position:relative;margin:0 4px}#keys .kmouse::after{content:"";position:absolute;left:50%;top:4px;width:1.5px;height:5px;background:#111;transform:translateX(-50%)}#hint{display:block;max-width:calc(100% - 330px)}}</style><div id="keys" aria-label="Keyboard controls"><div class="kr"><span class="kwasd"><span></span><kbd>W</kbd><span></span><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><b>Move</b></div><div class="kr"><kbd>E</kbd><kbd>Q</kbd><b>Up / down</b></div><div class="kr"><span class="kmouse" aria-hidden="true"></span><b>Drag to look</b></div><div class="kr"><kbd>+</kbd><kbd>−</kbd><b>Zoom</b><kbd>P</kbd><b>Photo</b></div></div></body>
 </html>
