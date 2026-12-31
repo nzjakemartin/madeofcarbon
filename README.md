@@ -49,7 +49,6 @@ All the object photos come from Wikimedia Commons. Each cut-out is shared under 
 | Baking soda | Michael Francis McCarthy | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | [Commons](https://commons.wikimedia.org/wiki/File:No_name_sans_nom_baking_soda.jpg) | background removed |
 | Vinegar | Susan Slater | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:Distilled_vinegar_(Thai).jpg) | background removed |
 | Lithium-ion battery | Raimond Spekking | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:Anker_AstroMini_(2nd_Gen,_79AN7913S)_-_Li-Ion_battery-6200.jpg) | cell cut out, wires removed |
-| Sodium-ion battery | Vladimir022009 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:Sodium-ion_battery_(size_18650).jpg) | one cell cut out |
 
 The sources of the structures, models and scale-view images are named in the app, in each form's info panel and in the Scale view.
 
