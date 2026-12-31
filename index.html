@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#eceeef">
 <meta property="og:title" content="Made of Carbon">
 <meta property="og:description" content="Fly through carbon at the scale of atoms: 64 materials and 206 forms, from diamond and graphite to soot, DNA, plastics and the CO₂ in the air, each with how its model was made and what it leaves out. By the Curtin Carbon Group.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23cc9900'/%3E%3Cpath d='M16 6.5 24.2 11.25v9.5L16 25.5 7.8 20.75v-9.5Z' fill='none' stroke='%23111' stroke-width='2.6' stroke-linejoin='miter'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23cc9900'/%3E%3Cpath d='M19.8 19.8 27.2 27.2' stroke='%23111' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='13.2' cy='13.2' r='8.6' fill='%23f3e3b0' stroke='%23111' stroke-width='2.2'/%3E%3Cpath d='M16.8 10.3A4.6 4.6 0 1 0 16.8 16.1' fill='none' stroke='%23111' stroke-width='2.9'/%3E%3C/svg%3E">
 <meta name="claude:search" content="Fly through carbon at the scale of atoms: 64 materials and 206 forms, from diamond and graphite to soot, DNA, plastics and the CO₂ in the air, each with how its model was made and what it leaves out. By the Curtin Carbon Group. Steer with an on-screen joystick or keyboard, fly along crystal directions, see each model in box view, and load more structures from CIF or PDB files.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -141,7 +141,7 @@ h1{margin:0 0 8px;font-size:24px;line-height:1.05;font-weight:800;letter-spacing
 <p id="load">Loading the 3D engine…</p>
 <div id="ui">
 <header>
-<div class="ttl"><h1><svg class="tlogo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" fill="#cc9900"/><path d="M16 6.5 24.2 11.25v9.5L16 25.5 7.8 20.75v-9.5Z" fill="none" stroke="#111" stroke-width="2.6" stroke-linejoin="miter"/></svg>Made of Carbon</h1><button id="objb" aria-haspopup="dialog">Objects</button><button id="scb" aria-haspopup="dialog">Scale</button><button id="mapb" aria-haspopup="dialog">Map</button><button id="aboutb" aria-haspopup="dialog">About</button></div>
+<div class="ttl"><h1><svg class="tlogo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" fill="#cc9900"/><path d="M19.8 19.8 27.2 27.2" stroke="#111" stroke-width="4" stroke-linecap="round"/><circle cx="13.2" cy="13.2" r="8.6" fill="#f3e3b0" stroke="#111" stroke-width="2.2"/><path d="M16.8 10.3A4.6 4.6 0 1 0 16.8 16.1" fill="none" stroke="#111" stroke-width="2.9"/></svg>Made of Carbon</h1><button id="objb" aria-haspopup="dialog">Objects</button><button id="scb" aria-haspopup="dialog">Scale</button><button id="mapb" aria-haspopup="dialog">Map</button><button id="aboutb" aria-haspopup="dialog">About</button></div>
 <div id="chips" role="toolbar" aria-label="Choose a material"></div>
 </header>
 
@@ -2874,11 +2874,13 @@ try{if(!window.__want3d&&!window.__hash0)open();}catch(e){}})();</script>
 const go=()=>{let n=0;const t=setInterval(()=>{if(on()||++n>40)clearInterval(t);},250);};
 if(window.__want3d){if(document.readyState==='complete')go();else addEventListener('load',go);}
 addEventListener('hashchange',()=>{const m=/^#3d(?:\/(.*))?$/i.exec(location.hash||'');if(!m)return;history.replaceState(null,'',location.pathname+location.search+(m[1]?'#'+m[1]:''));go();});
-window.__go3d=go;})();</script><style>.ablogos{display:flex;flex-wrap:wrap;align-items:center;gap:18px 28px;margin:18px 0 6px}.ablogos a{display:block;line-height:0}.ablogos a:first-child img{height:44px;width:auto}.ablogos a:last-child img{height:40px;width:auto}.ttl h1{display:inline-flex;align-items:center;gap:.32em}.ttl h1 .tlogo{width:1.05em;height:1.05em;flex:none;display:block}@media (max-width:430px){.ttl{gap:3px}.ttl h1{font-size:16.5px;gap:4px}.ttl #objb,.ttl #scb,.ttl #mapb,.ttl #aboutb{padding:0 4px}}@media (max-width:370px){.ttl h1{font-size:15px;gap:3px}.ttl #objb,.ttl #scb,.ttl #mapb,.ttl #aboutb{padding:0 3px;letter-spacing:0}}@media (min-width:431px){.ttl #objb,.ttl #scb,.ttl #mapb,.ttl #aboutb{min-height:30px;height:30px;padding:0 12px;font-size:13px;font-weight:700;background:var(--panel);box-shadow:0 2px 10px rgba(16,36,43,.08);align-self:center;margin:0}}</style><script>(()=>{let chipT=0,openT=0;
+window.__go3d=go;})();</script><style>.ablogos{display:flex;flex-wrap:wrap;align-items:center;gap:18px 28px;margin:18px 0 6px}.ablogos a{display:block;line-height:0}.ablogos a:first-child img{height:44px;width:auto}.ablogos a:last-child img{height:40px;width:auto}.ttl h1{display:inline-flex;align-items:center;gap:.32em}.ttl h1 .tlogo{width:1.05em;height:1.05em;flex:none;display:block}@media (max-width:430px){.ttl{gap:3px}.ttl h1{font-size:16.5px;gap:4px}.ttl #objb,.ttl #scb,.ttl #mapb,.ttl #aboutb{padding:0 4px}}@media (max-width:370px){.ttl h1{font-size:15px;gap:3px}.ttl #objb,.ttl #scb,.ttl #mapb,.ttl #aboutb{padding:0 3px;letter-spacing:0}}@media (min-width:431px){.ttl #objb,.ttl #scb,.ttl #mapb,.ttl #aboutb{min-height:30px;height:30px;padding:0 12px;font-size:13px;font-weight:700;background:var(--panel);box-shadow:0 2px 10px rgba(16,36,43,.08);align-self:center;margin:0}}</style><style>/* solid band behind the title and the row of structures; the 3D view starts below it (31 Dec 2026) */#cv{top:var(--hdr,0px);height:calc(100% - var(--hdr,0px))}body::before{height:var(--hdr,0px);background:#eceeef;border-bottom:1px solid rgba(13,27,34,.18)}#chips button{background:#f3f7f8}#chips button[aria-pressed=true]{background:#cc9900}</style><script>(()=>{let chipT=0,openT=0;
 const ch=document.getElementById('chips');
 if(ch){const bump=()=>{chipT=performance.now()+300;};
  ['scroll','wheel','touchmove','pointermove'].forEach(ev=>ch.addEventListener(ev,e=>{if(ev==='pointermove'&&!e.buttons)return;bump();},{passive:true}));}
 window.__pauseDraw=now=>{if(now<chipT)return true;
  if(document.querySelector('#objs.on,#about.on,#cmap.on')){if(!openT)openT=now;return now-openT>400;}
- openT=0;return false;};})();</script></body>
+ openT=0;return false;};})();</script><script>(()=>{const h=document.querySelector('#ui header');if(!h)return;
+const set=()=>{const b=Math.ceil(h.getBoundingClientRect().bottom)+4;document.documentElement.style.setProperty('--hdr',b+'px');};
+set();if(window.ResizeObserver)new ResizeObserver(set).observe(h);addEventListener('resize',set);})();</script></body>
 </html>
