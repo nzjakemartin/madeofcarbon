@@ -227,8 +227,8 @@ input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
 <input id="speed" type="range" min="0.5" max="12" step="0.5" value="1">
 <label for="zoom">Zoom <span id="zmv">1.0×</span></label>
 <input id="zoom" type="range" min="-1.74" max="2.58" step="0.02" value="0">
-<label for="fog">Fog distance <span id="fgv">30 Å</span></label>
-<input id="fog" type="range" min="5" max="50" step="1" value="30">
+<label for="fog">Fog distance <span id="fgv">10 Å</span></label>
+<input id="fog" type="range" min="5" max="50" step="1" value="10">
 <label for="pfog">Photo fog distance <span id="pfv">30 Å</span></label>
 <input id="pfog" type="range" min="5" max="100" step="1" value="30">
 <p id="pfh" class="small dim">Photo mode hides the controls and holds the camera still, so the fog can sit much further back. Drag to look and zoom still work.</p>
@@ -853,13 +853,13 @@ const G=new T.Group();scene.add(G);
 let dis=false,st=null,A=[],V0=12,V=12,R=16,half=3,big=false,atoms=new T.Group(),bonds=new T.Group(),grid=null,AP=[],AR=[],BE=[],BR=[],NB=0,BX=new Float32Array(0),BINN=[1,1,1],BINH=0,BINS=new Int32Array(1),BINA=new Int32Array(0),HS=new Int32Array(1),HJ=new Int32Array(0),HV=new Float32Array(0),HT=new Uint8Array(0);
 const C=new T.Vector3(),Q=new T.Vector3(),Minv=new T.Matrix3(),cell=[0,0,0];
 let trav=0,yaw=0,pitch=0,tween=null,auto=null,autoI=-1;const JOYX=3;
-let bondsOn=true,gridOn=false,size=.2,speed=1,cifSt=null,cifText='',ana=false,depth=1,fogK=30,fogDirty=false,ringsOn=false,RG=null,ringM=null,waterOn=false,zoom=1,photo=false,pfog=100,needDraw=false,tap=null;
+let bondsOn=true,gridOn=false,size=.2,speed=1,cifSt=null,cifText='',ana=false,depth=1,fogK=10,fogDirty=false,ringsOn=false,RG=null,ringM=null,waterOn=false,zoom=1,photo=false,pfog=100,needDraw=false,tap=null;
 const col=new T.Color();
 // fly-mode atoms and bonds are groups of level-of-detail meshes: full detail near the camera, simpler shapes further into the fog
 G.add(atoms,bonds);let AMs=[null,null,null],BMs=[null,null],AK=new Uint8Array(0),AIx=new Int32Array(0);
 
 // fog distance V comes straight from the slider in Å (5 to 50, default 30); atoms are drawn out to R just past the fog
-function fogSet(){V=Math.min(50,Math.max(5,fogK));
+function fogSet(){let fl=0;try{if(st&&!st.huge&&NB){const vol=Math.abs(A[0].dot(new T.Vector3().crossVectors(A[1],A[2])));fl=3*Math.cbrt(vol/NB);}}catch(e){}V=Math.min(50,Math.max(5,fogK,fl));
  if(st&&st.huge){FARD=40*V;R=30;scene.fog.near=FARD*.25;scene.fog.far=FARD;cam.far=FARD+10;}/* huge boxes: points out to 40× the slider, spheres and bonds within 30 Å */
  else{FARD=0;R=V+(big?4:half)+1;scene.fog.near=V*.3;scene.fog.far=V;cam.far=R+4;}
  cam.updateProjectionMatrix();outs();}
@@ -1899,7 +1899,7 @@ function frame(now){
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function boot(d){
  d=d||{};
- bondsOn=d.b??true;gridOn=d.g??false;ringsOn=d.rg??false;waterOn=d.wt??false;size=d.z??.2;speed=d.v??1;depth=d.dp??1;fogK=d.fv===30&&d.fk>=5?d.fk:30;/* carried-over settings from before the current 30 Å default start at 30 */zoom=d.zm??1;pfog=d.pf??100;
+ bondsOn=d.b??true;gridOn=d.g??false;ringsOn=d.rg??false;waterOn=d.wt??false;size=d.z??.2;speed=d.v??1;depth=d.dp??1;fogK=d.fv===10&&d.fk>=5?d.fk:10;/* carried-over settings from before the current 30 Å default start at 30 */zoom=d.zm??1;pfog=d.pf??100;
  if(d.cif){try{cifSt=textToStruct(d.cif,d.cn||'');cifText=d.cif;}catch(e){cifSt=null;}}
  if(d.cod){$('cod').value=d.cod;$('cod').dispatchEvent(new Event('input'));}
  if(d.p)$('paste').value=d.p;
@@ -1909,7 +1909,7 @@ function boot(d){
  $('load').remove();
  requestAnimationFrame(t=>{last=t;frame(t);});
 }
-window.claude?.hot?.snapshot?.(()=>({s:st&&st.id,b:VDEF?VDEF.b:bondsOn,g:gridOn,rg:ringsOn,wt:waterOn,z:VDEF?VDEF.z:size,v:speed,an:ana,dp:depth,fk:fogK,fv:30,zm:zoom,pf:pfog,a:!!auto,cif:cifText.length<=400000?cifText:'',cod:$('cod').value,p:$('paste').value.slice(0,400000)}));
+window.claude?.hot?.snapshot?.(()=>({s:st&&st.id,b:VDEF?VDEF.b:bondsOn,g:gridOn,rg:ringsOn,wt:waterOn,z:VDEF?VDEF.z:size,v:speed,an:ana,dp:depth,fk:fogK,fv:10,zm:zoom,pf:pfog,a:!!auto,cif:cifText.length<=400000?cifText:'',cod:$('cod').value,p:$('paste').value.slice(0,400000)}));
 const H=window.claude?.hot;
 H?.ready?H.ready(boot):boot(H?.data??{});
 }
@@ -2884,5 +2884,5 @@ window.__pauseDraw=now=>{if(now<chipT)return true;
  if(document.querySelector('#objs.on,#about.on,#cmap.on')){if(!openT)openT=now;return now-openT>400;}
  openT=0;return false;};})();</script><script>(()=>{const h=document.querySelector('#ui header');if(!h)return;
 const set=()=>{const b=Math.ceil(h.getBoundingClientRect().bottom)+4;document.documentElement.style.setProperty('--hdr',b+'px');};
-set();if(window.ResizeObserver)new ResizeObserver(set).observe(h);addEventListener('resize',set);})();</script><style>#keys{display:none}@media (pointer:fine) and (min-width:760px){#keys{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:3;display:grid;gap:7px;padding:10px 12px;background:#f3f7f8;border:1px solid var(--line);font:600 12px/1 "Instrument Sans",system-ui,sans-serif;color:#111;pointer-events:none}#keys .kr{display:flex;align-items:center;gap:4px}#keys b{font-weight:600;margin:0 8px 0 4px}#keys kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 4px;border:1px solid #111;border-bottom-width:3px;background:#fff;font:600 12px/1 "IBM Plex Mono",ui-monospace,monospace;color:#111;border-radius:3px}#keys .kwasd{display:inline-grid;grid-template-columns:repeat(3,auto);gap:3px}#keys .kmouse{width:15px;height:22px;border:1.5px solid #111;border-radius:8px;position:relative;margin:0 4px}#keys .kmouse::after{content:"";position:absolute;left:50%;top:4px;width:1.5px;height:5px;background:#111;transform:translateX(-50%)}#hint{display:block;max-width:calc(100% - 330px)}}</style><div id="keys" aria-label="Keyboard controls"><div class="kr"><span class="kwasd"><span></span><kbd>W</kbd><span></span><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><b>Move</b></div><div class="kr"><kbd>E</kbd><kbd>Q</kbd><b>Up / down</b></div><div class="kr"><span class="kmouse" aria-hidden="true"></span><b>Drag to look</b></div><div class="kr"><kbd>+</kbd><kbd>−</kbd><b>Zoom</b><kbd>P</kbd><b>Photo</b></div></div></body>
+set();if(window.ResizeObserver)new ResizeObserver(set).observe(h);addEventListener('resize',set);})();</script><style>#keys{display:none}@media (pointer:fine) and (min-width:760px){#keys{position:fixed;left:50%;top:54%;transform:translate(-50%,-50%);z-index:3;display:grid;gap:10px;padding:16px 20px 18px;background:rgba(243,247,248,.96);border:1px solid #111;box-shadow:0 6px 24px rgba(16,36,43,.18);font:600 15px/1 "Instrument Sans",system-ui,sans-serif;color:#111;pointer-events:none;transition:opacity .9s ease}#keys.gone{opacity:0}#keys.off{display:none}#keys .kt{font:700 12px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#8a6700;margin-bottom:2px}#keys .kr{display:flex;align-items:center;gap:5px}#keys b{font-weight:600;margin:0 10px 0 6px}#keys kbd{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border:1.5px solid #111;border-bottom-width:4px;background:#fff;font:600 15px/1 "IBM Plex Mono",ui-monospace,monospace;color:#111;border-radius:4px}#keys .kwasd{display:inline-grid;grid-template-columns:repeat(3,auto);gap:4px}#keys .kmouse{width:20px;height:30px;border:2px solid #111;border-radius:10px;position:relative;margin:0 5px}#keys .kmouse::after{content:"";position:absolute;left:50%;top:5px;width:2px;height:7px;background:#111;transform:translateX(-50%)}#keys .kf{font:500 12px/1.3 "Instrument Sans",system-ui,sans-serif;color:#40525a;margin-top:2px}}</style><div id="keys" aria-label="Keyboard controls"><div class="kt">How to explore</div><div class="kr"><span class="kwasd"><span></span><kbd>W</kbd><span></span><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><b>Move</b></div><div class="kr"><kbd>E</kbd><kbd>Q</kbd><b>Up / down</b></div><div class="kr"><span class="kmouse" aria-hidden="true"></span><b>Drag to look</b></div><div class="kr"><kbd>+</kbd><kbd>−</kbd><b>Zoom</b><kbd>P</kbd><b>Photo</b></div><div class="kf">Arrow keys work too. This goes away when you start moving.</div></div><script>(()=>{const k=document.getElementById("keys"),o=document.getElementById("objs");if(!k)return;let done=false;const hide=()=>{if(done)return;done=true;k.classList.add("gone");setTimeout(()=>k.classList.add("off"),950);};const vis=()=>{if(!done)k.style.visibility=o&&o.classList.contains("on")?"hidden":"";};vis();if(o&&window.MutationObserver)new MutationObserver(vis).observe(o,{attributes:true,attributeFilter:["class"]});addEventListener("keydown",e=>{if(o&&o.classList.contains("on"))return;if(/^(w|a|s|d|q|e|arrow(up|down|left|right))$/i.test(e.key))hide();});const cv=document.getElementById("cv");if(cv)cv.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")hide();});})();</script></body>
 </html>
