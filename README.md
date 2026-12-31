@@ -33,7 +33,7 @@ Links:
 
 ## Photo credits
 
-All the object photos come from Wikimedia Commons. Each cut-out is shared under the same licence as its original photo.
+The object photos come from Wikimedia Commons, except the apple cider vinegar, which Jacob Martin photographed. Each Commons cut-out is shared under the same licence as its original photo.
 
 | Object | Photographer | Licence | Source | Changes |
 |---|---|---|---|---|
@@ -47,7 +47,7 @@ All the object photos come from Wikimedia Commons. Each cut-out is shared under 
 | Carrot | Andrikkos | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Karotte.png) | background removed |
 | Diamond ring | Cs1791 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [Commons](https://commons.wikimedia.org/wiki/File:Diamond_engagement_ring_yellow_gold_dr101_s_1300.jpg) | cropped, background removed |
 | Baking soda | Michael Francis McCarthy | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | [Commons](https://commons.wikimedia.org/wiki/File:No_name_sans_nom_baking_soda.jpg) | background removed |
-| Vinegar | Susan Slater | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:Distilled_vinegar_(Thai).jpg) | background removed |
+| Apple cider vinegar | Jacob Martin | Jacob Martin’s own photo | | background removed |
 | Lithium-ion battery | Raimond Spekking | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:Anker_AstroMini_(2nd_Gen,_79AN7913S)_-_Li-Ion_battery-6200.jpg) | cell cut out, wires removed |
 
 The sources of the structures, models and scale-view images are named in the app, in each form's info panel and in the Scale view.
