@@ -1,0 +1,27 @@
+# Carbon Explorer: Prussian blue, Pigment or charged cathode
+# Cyanide-bridged iron framework with gaps.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.pblue (85 atoms, positions as in the app)
+# and builds a 2 x 2 x 2 supercell (680 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# Positions from the single-crystal X-ray structure of Buser, Schwarzenbach, Petter and Ludi (Inorg. Chem. 1977,
+# COD 4343748). One Fe(CN)₆ gap placed in each cell, at the cube centre, giving Fe₄[Fe(CN)₆]₃·14H₂O with 6
+# waters on iron and 8 in the cavities. Water hydrogens placed at O–H 0.97 Å pointing to neighbouring water
+# oxygens.
+#
+# Run:     lmp -in in.pblue          (takes about a second)
+# Writes:  pblue_supercell.data (LAMMPS data file) and pblue_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.pblue
+replicate       2 2 2
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      pblue_supercell.data nocoeff
+write_dump      all xyz pblue_supercell.xyz modify element C H O N Fe
+print           "Built pblue: 680 atoms in a 2 x 2 x 2 supercell"

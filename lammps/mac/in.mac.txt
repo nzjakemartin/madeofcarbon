@@ -1,0 +1,69 @@
+# Carbon Explorer: Graphene, Monolayer amorphous carbon
+# Flat 2D melt-quench model with an illustrative Stillinger-Weber potential.
+#
+# Recreates the model shown in Carbon Explorer from scratch: scatter carbon atoms on a flat sheet, melt them, cool them
+# quickly and relax the sheet. The same LAMMPS build, settings and seed gives the app's model; another build or number
+# of processors gives a different but statistically similar sheet. data.mac is the structure shown in the app.
+#
+# Run:     lmp -in in.mac          (about 1 minute on one core; needs the MANYBODY package for pair_style sw)
+# Writes:  mac_final.data (LAMMPS data file) and mac_final.xyz (opens in OVITO, VMD or Jmol)
+# Units:   distance in Angstrom, time in ps, energy in eV, temperature in K
+# Based on in.mac_2d_simple from the chat 'Carbon potentials for LAMMPS'.
+
+# ----- 1. SETTINGS YOU MIGHT CHANGE -----
+variable  atoms   index 920       # number of carbon atoms
+variable  size    index 50        # side of the square sheet (Angstrom)
+variable  hot     index 20000     # melting temperature in this model (K): a model temperature, not real carbon's
+variable  cold    index 300       # final temperature (K)
+variable  melt    index 40000     # melting steps   (40000 steps = 10 ps)
+variable  quench  index 40000     # cooling steps (40000 steps = 10 ps): fast, so fewer hexagons form
+variable  seed    index 12345     # change this to get a different structure
+
+# ----- 2. MAKE A FLAT SHEET OF RANDOM ATOMS -----
+units         metal
+dimension     2
+boundary      p p p
+region        sheet block 0 ${size} 0 ${size} -0.5 0.5
+create_box    1 sheet
+create_atoms  1 random ${atoms} ${seed} sheet overlap 1.0 maxtry 1000
+mass          1 12.011
+
+# ----- 3. HOW THE ATOMS INTERACT (Stillinger-Weber) -----
+# Each atom wants three neighbours, 1.42 A away and 120 degrees apart. These are illustrative values chosen to give a
+# 1.42 A bond, about -7.4 eV/atom in graphene and a 2D Young's modulus near 340 N/m; they are NOT a published carbon
+# potential. LAMMPS reads them from a file, so the script writes a temporary one, reads it and deletes it.
+# Columns: el1 el2 el3 epsilon sigma a lambda gamma cos(theta0) A B p q tol
+print "C C C 4.93 1.265066 1.80 25.0 1.20 -0.5 7.049556277 0.6022245584 4 0 0" file temporary.sw
+pair_style    sw
+pair_coeff    * * temporary.sw C
+shell         rm temporary.sw
+
+# count neighbours within 1.85 A, to report the share of three-neighbour atoms
+compute       neighbours all coord/atom cutoff 1.85
+variable      is3 atom "c_neighbours == 3"
+compute       fraction3 all reduce ave v_is3
+thermo        20000
+thermo_style  custom step temp pe c_fraction3
+
+# ----- 4. PUSH OVERLAPPING ATOMS APART, MELT, THEN COOL -----
+minimize      0 0.01 1000 10000
+timestep      0.00025
+velocity      all create ${hot} ${seed}
+fix           move all nve
+fix           heat all langevin ${hot} ${hot} 0.05 ${seed}
+fix           flat all enforce2d          # keep this fix last, or atoms drift out of the plane
+run           ${melt}
+unfix         flat
+unfix         heat
+fix           heat all langevin ${hot} ${cold} 0.05 ${seed}
+fix           flat all enforce2d
+run           ${quench}
+
+# ----- 5. RELAX THE SHEET (box free to change size in the plane) AND SAVE -----
+velocity      all set 0 0 0
+fix           resize all box/relax x 0 y 0 vmax 0.001
+min_modify    line quadratic
+minimize      0 0.000001 20000 200000
+print "Done. Three-neighbour fraction: $(c_fraction3:%.3f)   Energy: $(pe/atoms:%.3f) eV/atom"
+write_data    mac_final.data
+write_dump    all xyz mac_final.xyz modify element C

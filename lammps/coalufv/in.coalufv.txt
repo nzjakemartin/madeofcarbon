@@ -1,0 +1,57 @@
+# Carbon Explorer: Coal, Upper Freeport vitrinite
+# Molecular model of a coal vitrinite (Mathews et al. 2001); 1,242 atoms (C691H513O31N7); Molecule about 3.7 nm across; box 60 Å.
+#
+# Builds the structure shown in Carbon Explorer (data.coalufv, 1,242 atoms, positions as in the app), then runs a
+# short check with a stock LAMMPS potential, the ReaxFF hydrocarbon parameters with N, O and S of Mattsson, Lane,
+# Cochrane, Desjarlais, Thompson, Pierce and Grest, Phys. Rev. B 81, 054103 (2010), file ffield.reax.mattsson:
+# energy minimisation, then 5 ps at 300 K. It reports the energy and how many carbons have 2, 3 and 4 neighbours
+# within 1.85 A (the app's sp, sp2 and sp3 count) before and after, so you can see how far the structure moves under
+# this potential. It is not how the model was made (below), and a different potential will relax it differently.
+# ReaxFF is slow: expect a few minutes per thousand atoms per picosecond on one core.
+#
+# How the model was made (from the app's notes):
+# Vitrinite is the part of coal that formed from woody plant tissue: the shiny black bands in a lump of coal.
+# Mathews, Hatcher and Scaroni built this model of vitrinite from the Upper Freeport coal seam, using pure tree
+# remains (telocollinite) to keep the analysis simple. It is one covalently linked network of aromatic and
+# hydroaromatic units, 1,242 atoms (C₆₉₁H₅₁₃N₇O₃₁, H/C 0.74, O/C 0.045), built to agree with the vitrinite’s
+# measured bulk chemistry and then taken to its lowest-energy shape with molecular mechanics and dynamics (Mathews,
+# Hatcher and Scaroni, Energy & Fuels 15, 863–873 (2001), doi:10.1021/ef000237g; structure from the paper’s
+# supporting information on ACS Figshare, CC BY-NC 4.0). Mathews’ group later built much larger models, such as
+# 50,789 atoms in 728 molecules for Illinois No. 6 coal (Castro-Marcano et al., Fuel 95, 35 (2012),
+# doi:10.1016/j.fuel.2011.12.026). Here the molecule sits alone in an empty box, so it shows the chemistry of coal
+# rather than how it packs in the solid.
+#
+# Run:     lmp -in in.coalufv
+# Needs:   ffield.reax.mattsson, which comes with LAMMPS (the Windows installer sets LAMMPS_POTENTIALS so it is found; otherwise copy it from the potentials folder of your LAMMPS)
+# Writes:  coalufv_after.data and coalufv_after.xyz; energies are in kcal/mol (per atom in the printed lines)
+
+units           real
+atom_style      charge
+boundary        p p p
+read_data       data.coalufv
+pair_style      reaxff NULL
+pair_coeff      * * ffield.reax.mattsson C H O N
+fix             qeq all qeq/reaxff 1 0.0 10.0 1.0e-6 reaxff
+neighbor        2.5 bin
+neigh_modify    every 1 delay 0 check yes
+group           carb type 1
+compute         cn carb coord/atom cutoff 1.85
+variable        sp  atom "type==1 && c_cn<=2"
+variable        sp2 atom "type==1 && c_cn==3"
+variable        sp3 atom "type==1 && c_cn>=4"
+compute         hyb carb reduce sum v_sp v_sp2 v_sp3
+thermo_style    custom step time temp pe press c_hyb[1] c_hyb[2] c_hyb[3]
+thermo_modify   norm no
+thermo          1000
+run             0
+print           "before: carbons with 2, 3, 4 neighbours $(c_hyb[1]:%.0f) $(c_hyb[2]:%.0f) $(c_hyb[3]:%.0f); energy $(pe/atoms:%.4f) per atom"
+min_style       cg
+minimize        1.0e-6 1.0e-8 200 2000
+reset_timestep  0
+velocity        all create 300.0 20261228 mom yes rot yes dist gaussian
+fix             md all nvt temp 300.0 300.0 25.0
+timestep        0.25
+run             20000
+print           "after: carbons with 2, 3, 4 neighbours $(c_hyb[1]:%.0f) $(c_hyb[2]:%.0f) $(c_hyb[3]:%.0f); energy $(pe/atoms:%.4f) per atom"
+write_data      coalufv_after.data nocoeff
+write_dump      all xyz coalufv_after.xyz modify element C H O N

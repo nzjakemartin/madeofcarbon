@@ -1,0 +1,56 @@
+# Carbon Explorer: Polystyrene
+# Amorphous polystyrene, 300 K; 9,680 atoms (C4820H4860); a = b = c = 47.2 Å.
+# Contents: 10 molecules.
+#
+# Builds the structure shown in Carbon Explorer (data.ps, 9,680 atoms, positions as in the app) with OpenFF Sage
+# parameters, then runs a short check: energy minimisation, then 100 ps at 300 K and 1 bar, so the force field sets
+# the density (the app's box is at 0.99 g/cm3). It reports the energy and density before and after, so you can see
+# how the structure settles under Sage. It is not how the model was made (below).
+#
+# Force field: OpenFF Sage 2.3.0 with charges from the OpenFF NAGL model openff-gnn-am1bcc-1.0.0 (a fast stand-in
+# for AM1-BCC), written out for LAMMPS by OpenFF Interchange 0.5.5. LAMMPS uses a hard 9 A cut-off where Sage
+# switches van der Waals off from 8 to 9 A, and PPPM for the long-range electrostatics; bonds to hydrogen are held
+# rigid with SHAKE.
+#
+# How the model was made (from the app's notes):
+# Polystyrene is a carbon chain with a benzene ring on every second carbon: the plastic of yoghurt pots and CD cases
+# and, blown into foam, of packaging and cups. Ordinary polystyrene is glassy and amorphous, a frozen tangle of
+# chains. This box holds 10 chains of 60 styrene units (9,680 atoms), 47.2 Å across, at a density of 0.99 g/cm³. It
+# is one of the equilibrated cells published with the preprint by Henkes, Tkatchenko and Poltavsky on
+# machine-learned force fields for polymers (ChemRxiv 2026, doi:10.26434/chemrxiv.15012033/v1; data on Zenodo,
+# record 24005611, CC BY 4.0): the first of three independent geometries, at 300 K, from the temperature series they
+# used to find the glass transition.
+#
+# Run:     lmp -in in.ps          (about an hour on one core for this 10,000-atom box)
+# Writes:  ps_after.data and ps_after.xyz; the energy (and density) before and after are printed
+
+units           real
+atom_style      full
+boundary        p p p
+bond_style      harmonic
+angle_style     harmonic
+dihedral_style  fourier
+improper_style  cvff
+special_bonds   lj 0.0 0.0 0.5 coul 0.0 0.0 0.8333333333
+pair_style      lj/cut/coul/long 9.0 9.0
+pair_modify     mix arithmetic tail yes
+read_data       data.ps
+kspace_style    pppm 1.0e-5
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check yes
+variable        dens equal mass(all)/vol*1.66054      # g/cm3
+thermo_style    custom step time temp pe ebond eangle edihed evdwl ecoul elong press density
+thermo          1000
+run             0
+print           "before: energy $(pe:%.1f) kcal/mol; density ${dens} g/cm3"
+min_style       cg
+minimize        1.0e-6 1.0e-8 1000 10000
+reset_timestep  0
+fix             hbonds all shake 0.0001 20 0 b 1 5
+velocity        all create 300.0 4928459 mom yes rot yes dist gaussian
+timestep        2.0
+fix             md all npt temp 300.0 300.0 100.0 iso 1.0 1.0 1000.0
+run             50000
+print           "after: energy $(pe:%.1f) kcal/mol; density ${dens} g/cm3; temperature $(temp:%.1f) K"
+write_data      ps_after.data
+write_dump      all xyz ps_after.xyz modify element C H C H

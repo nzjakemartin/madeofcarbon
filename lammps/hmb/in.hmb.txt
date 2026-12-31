@@ -1,0 +1,25 @@
+# Carbon Explorer: Hexamethylbenzene, Crystal
+# Triclinic molecular crystal, flat layers.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.hmb (30 atoms, positions as in the app)
+# and builds a 4 x 4 x 3 supercell (1,440 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# Positions from Saraswatula and Saha (2015, COD 7117254), X-ray at 118 K, in the same phase Kathleen Lonsdale
+# studied at room temperature in 1929. C–H set to a standard 1.09 Å.
+#
+# Run:     lmp -in in.hmb          (takes about a second)
+# Writes:  hmb_supercell.data (LAMMPS data file) and hmb_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.hmb
+replicate       4 4 3
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      hmb_supercell.data nocoeff
+write_dump      all xyz hmb_supercell.xyz modify element C H
+print           "Built hmb: 1440 atoms in a 4 x 4 x 3 supercell"

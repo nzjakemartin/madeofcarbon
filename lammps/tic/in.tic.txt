@@ -1,0 +1,24 @@
+# Carbon Explorer: Titanium carbide, Crystal
+# Rock salt.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.tic (8 atoms, positions as in the app)
+# and builds a 5 x 5 x 5 supercell (1,000 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# An ideal rock salt crystal, Fm-3m, a = 4.328 Å. Source not recorded in the app.
+#
+# Run:     lmp -in in.tic          (takes about a second)
+# Writes:  tic_supercell.data (LAMMPS data file) and tic_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.tic
+replicate       5 5 5
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      tic_supercell.data nocoeff
+write_dump      all xyz tic_supercell.xyz modify element C Ti
+print           "Built tic: 1000 atoms in a 5 x 5 x 5 supercell"

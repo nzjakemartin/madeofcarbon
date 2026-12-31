@@ -1,0 +1,26 @@
+# Carbon Explorer: Cellulose, Crystal
+# Monoclinic, parallel glucose chains.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.cellulose (84 atoms, positions as in the app)
+# and builds a 3 x 3 x 2 supercell (1,512 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# Carbon, oxygen and C–H positions from the X-ray structure of Nishiyama, Langan and Chanzy (2002, COD 4114994).
+# Hydroxyl hydrogens follow the main hydrogen-bond network found by their neutron diffraction (O3–H···O5 and
+# O2–H···O6 along each chain, O6–H···O3 between chains), as tabulated in Cellulose-Builder.
+#
+# Run:     lmp -in in.cellulose          (takes about a second)
+# Writes:  cellulose_supercell.data (LAMMPS data file) and cellulose_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.cellulose
+replicate       3 3 2
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      cellulose_supercell.data nocoeff
+write_dump      all xyz cellulose_supercell.xyz modify element C H O
+print           "Built cellulose: 1512 atoms in a 3 x 3 x 2 supercell"

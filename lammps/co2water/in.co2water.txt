@@ -1,0 +1,73 @@
+# Carbon Explorer: Dioxide, CO₂ in water
+# Contents: 6528 x O, 4 x O=C=O; 19596 atoms in a 58.36 A cube.
+#
+# Recreates the box shown in Carbon Explorer from scratch: places the molecules at random in a box 30% larger on each side
+# than the app's, removes overlaps by energy minimisation, squeezes it to the app's size over 20 ps,
+# and runs 20 ps at 300 K and 1 bar, as the app's OpenMM run did.
+#
+# Force field: OpenFF Sage 2.3.0 with AM1-BCC charges, TIP3P water and Sage ions, written out for LAMMPS by OpenFF
+# Interchange 0.5.5. LAMMPS uses a hard 9 A cut-off where Sage switches van der Waals off from 8 to 9 A, and PPPM
+# for the long-range electrostatics; bonds to hydrogen are held rigid with SHAKE.
+# Differences from the app: Packmol packing is replaced by random placement and a short squeeze, and the random seeds
+# differ, so this box matches the app statistically (density, structure), not atom for atom.
+#
+# How the model was made (from the app's notes):
+# Water saturated with CO₂ under 1 atm (1.013 bar) at 25 °C. Henry's law with log K_H = −1.468 mol kg⁻¹ atm⁻¹
+# (WATEQ4F database, Ball and Nordstrom 1991, doi:10.3133/ofr90129) gives 0.034 mol/kg: 4 CO₂ in 6,528 H₂O. With pK₁
+# = 6.352 for CO₂(aq) + H₂O ⇌ H⁺ + HCO₃⁻ (same database; measured by Harned and Davis 1943,
+# doi:10.1021/ja01250a059), [H⁺] = √(K₁[CO₂]) = 1.2 × 10⁻⁴ mol/kg and pH 3.91, with activity coefficients taken as
+# 1. Only 0.36% of the CO₂ is then ionised, 0.014 HCO₃⁻ for this box, so none is included. A pH of 5 would need
+# 0.0066 atm of CO₂, about one molecule per 250,000 waters. Carbon: 4 × 12.011 g/mol in 117,778 g/mol of box, 0.041
+# wt%. Packed with Packmol, minimised and run for 20 ps at 300 K and 1 bar with OpenFF Sage 2.3.0 (AM1-BCC charges)
+# and TIP3P water in OpenMM 8.6.
+#
+# Run:     lmp -in in.co2water
+# Check:   lmp -var scale 0.01 -in in.co2water    (each stage at 1% length, the squeeze at 4 ps; a few minutes)
+# Writes:  co2water_final.data, co2water_final.xyz and log.lammps
+# Needs:   ff.co2water and the mol.co2water.* molecule files from the same folder
+
+variable        scale index 1.0           # run-length factor; 1 = the full protocol
+variable        seed  index 4928459
+units           real
+atom_style      full
+boundary        p p p
+bond_style harmonic
+angle_style harmonic
+dihedral_style fourier
+special_bonds lj 0.0 0.0 0.5 coul 0.0 0.0 0.8333333333 
+pair_style lj/cut/coul/long 9.0 9.0
+pair_modify mix arithmetic tail yes
+region          box block 0 75.8651 0 75.8651 0 75.8651
+create_box      4 box bond/types 3 angle/types 3 dihedral/types 0 improper/types 0 &
+                extra/bond/per/atom 4 extra/angle/per/atom 3 extra/dihedral/per/atom 3 extra/improper/per/atom 3 extra/special/per/atom 6
+include         ff.co2water
+molecule        m1 mol.co2water.1
+molecule        m2 mol.co2water.2
+create_atoms    0 random 4 $(v_seed+1) NULL mol m1 $(v_seed+101) overlap 2.0 maxtry 500
+create_atoms    0 random 6528 $(v_seed+2) NULL mol m2 $(v_seed+102) overlap 2.0 maxtry 500
+variable        nmol equal count(all)
+if "${nmol} != 19596" then "print 'Only $(count(all)) of 19596 atoms were placed; try another seed: lmp -var seed 12345 -in in.co2water'" "quit 1"
+kspace_style    pppm 1.0e-5
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check yes
+variable        dens equal mass(all)/vol*1.66054      # g/cm3
+thermo_style    custom step time temp press pe density
+thermo          1000
+# remove overlaps from the random start
+minimize        1.0e-4 1.0e-6 1000 10000
+reset_timestep  0
+fix             hbonds all shake 0.0001 20 0 b 2 3 a 3
+velocity        all create 300.0 ${seed} mom yes rot yes dist gaussian
+timestep        2.0
+fix             md all nvt temp 300.0 300.0 100.0
+fix             squeeze all deform 1 x final 0 58.3578 y final 0 58.3578 z final 0 58.3578 remap x
+# squeeze to the app's box over 20 ps (never under 4 ps)
+run             $(round(2000+8000*v_scale))
+unfix           squeeze
+unfix           md
+fix             md all npt temp 300.0 300.0 100.0 iso 1.0 1.0 1000.0
+# 20 ps at 300 K and 1 bar
+run             $(round(10000*v_scale))
+print           "FINAL density ${dens} g/cm3, temperature $(temp:%.1f) K"
+write_data      co2water_final.data
+write_dump      all xyz co2water_final.xyz modify element O C O H

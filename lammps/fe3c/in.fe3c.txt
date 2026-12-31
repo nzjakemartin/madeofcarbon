@@ -1,0 +1,24 @@
+# Carbon Explorer: Cementite, Crystal
+# Orthorhombic carbide.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.fe3c (16 atoms, positions as in the app)
+# and builds a 4 x 3 x 5 supercell (960 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# An ideal orthorhombic crystal, Pnma, a = 5.079, b = 6.730 and c = 4.514 Å. Source not recorded in the app.
+#
+# Run:     lmp -in in.fe3c          (takes about a second)
+# Writes:  fe3c_supercell.data (LAMMPS data file) and fe3c_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.fe3c
+replicate       4 3 5
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      fe3c_supercell.data nocoeff
+write_dump      all xyz fe3c_supercell.xyz modify element C Fe
+print           "Built fe3c: 960 atoms in a 4 x 3 x 5 supercell"

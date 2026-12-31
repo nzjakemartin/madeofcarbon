@@ -1,0 +1,29 @@
+# Carbon Explorer: Fat, Tripalmitin (fat)
+# β-tripalmitin, triclinic molecular crystal; 310 atoms (C102H196O12); a = 5.451, b = 11.945, c = 40.482 Å, α = 84.66°, β = 86.97°, γ = 79.77°.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.tripalmitin (310 atoms, positions as in the app)
+# and builds a 4 x 2 x 1 supercell (2,480 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was made (from the app's notes):
+# A fat molecule: three palmitic acid chains of 16 carbons, each joined by an ester link to one of the three OH
+# groups of glycerol. Palm oil and beef fat are rich in palmitic fats. In its stable β crystal the molecule folds
+# into an asymmetric ‘tuning fork’, with one chain pointing one way and two the other, and the molecules pack in
+# layers like the chains in a wax. Positions are from the single-crystal X-ray structure at 243 K by van Langevelde,
+# van Malssen, Hollander, Peschar and Schenk (Acta Cryst. B 55, 114 (1999), doi:10.1107/S0108768198009392; COD
+# 2003033), with C–H set to 1.09 Å.
+#
+# Run:     lmp -in in.tripalmitin          (takes about a second)
+# Writes:  tripalmitin_supercell.data (LAMMPS data file) and tripalmitin_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.tripalmitin
+replicate       4 2 1
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      tripalmitin_supercell.data nocoeff
+write_dump      all xyz tripalmitin_supercell.xyz modify element C H O
+print           "Built tripalmitin: 2480 atoms in a 4 x 2 x 1 supercell"

@@ -1,0 +1,76 @@
+# Carbon Explorer: Amines with CO₂, MEA solution with CO₂
+# Contents: 475 x O, 30 x O=C([O-])NCCO, 30 x [NH3+]CCO; 2175 atoms in a 27.14 A cube.
+#
+# Recreates the box shown in Carbon Explorer from scratch: places the molecules at random in a box 30% larger on each side
+# than the app's, removes overlaps by energy minimisation, squeezes it to the app's size over 20 ps,
+# and runs 100 ps at 300 K and 1 bar, as the app's OpenMM run did.
+#
+# Force field: OpenFF Sage 2.3.0 with AM1-BCC charges, TIP3P water and Sage ions, written out for LAMMPS by OpenFF
+# Interchange 0.5.5. LAMMPS uses a hard 9 A cut-off where Sage switches van der Waals off from 8 to 9 A, and PPPM
+# for the long-range electrostatics; bonds to hydrogen are held rigid with SHAKE.
+# Differences from the app: Packmol packing is replaced by random placement and a short squeeze, and the random seeds
+# differ, so this box matches the app statistically (density, structure), not atom for atom.
+#
+# How the model was made (from the app's notes):
+# 30 wt% MEA, loaded to 0.5 mol CO₂ per mol MEA: the benchmark solvent at its CO₂-rich point. In a model of a pilot
+# capture plant on 35 wt% MEA, Wells and co-workers (Fuel 380, 133189 (2025), doi:10.1016/j.fuel.2024.133189) found
+# optimal rich loadings of 0.500 to 0.517 mol/mol, about the theoretical carbamate limit of 0.5 (two MEA per CO₂)
+# that the paper states. Here all 30 CO₂ are carbamate (MEACOO⁻) on 60 MEA, with the 30 protons on the other 30
+# (MEAH⁺); 475 H₂O make the unloaded solution 30.0 wt% MEA. Packed with Packmol, minimised and run for 100 ps at 300
+# K and 1 bar with OpenFF Sage 2.3.0 (AM1-BCC charges) and TIP3P water in OpenMM 8.6, AM1-BCC charges for each ion.
+# Carbon: 150 atoms × 12.011 g/mol in 13,542 g/mol of box, 13.3 wt%; carbon from captured CO₂, 2.66 wt%. Left out:
+# the small amounts of bicarbonate, free CO₂ and free MEA in a real rich solution.
+#
+# Run:     lmp -in in.meaco2
+# Check:   lmp -var scale 0.01 -in in.meaco2    (each stage at 1% length, the squeeze at 4 ps; a few minutes)
+# Writes:  meaco2_final.data, meaco2_final.xyz and log.lammps
+# Needs:   ff.meaco2 and the mol.meaco2.* molecule files from the same folder
+
+variable        scale index 1.0           # run-length factor; 1 = the full protocol
+variable        seed  index 4928459
+units           real
+atom_style      full
+boundary        p p p
+bond_style harmonic
+angle_style harmonic
+dihedral_style fourier
+improper_style cvff
+special_bonds lj 0.0 0.0 0.5 coul 0.0 0.0 0.8333333333 
+pair_style lj/cut/coul/long 9.0 9.0
+pair_modify mix arithmetic tail yes
+region          box block 0 35.2875 0 35.2875 0 35.2875
+create_box      11 box bond/types 10 angle/types 9 dihedral/types 18 improper/types 2 &
+                extra/bond/per/atom 6 extra/angle/per/atom 14 extra/dihedral/per/atom 33 extra/improper/per/atom 8 extra/special/per/atom 16
+include         ff.meaco2
+molecule        m1 mol.meaco2.1
+molecule        m2 mol.meaco2.2
+molecule        m3 mol.meaco2.3
+create_atoms    0 random 30 $(v_seed+1) NULL mol m1 $(v_seed+101) overlap 2.0 maxtry 500
+create_atoms    0 random 30 $(v_seed+2) NULL mol m2 $(v_seed+102) overlap 2.0 maxtry 500
+create_atoms    0 random 475 $(v_seed+3) NULL mol m3 $(v_seed+103) overlap 2.0 maxtry 500
+variable        nmol equal count(all)
+if "${nmol} != 2175" then "print 'Only $(count(all)) of 2175 atoms were placed; try another seed: lmp -var seed 12345 -in in.meaco2'" "quit 1"
+kspace_style    pppm 1.0e-5
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check yes
+variable        dens equal mass(all)/vol*1.66054      # g/cm3
+thermo_style    custom step time temp press pe density
+thermo          1000
+# remove overlaps from the random start
+minimize        1.0e-4 1.0e-6 1000 10000
+reset_timestep  0
+fix             hbonds all shake 0.0001 20 0 b 2 4 7 10 a 9
+velocity        all create 300.0 ${seed} mom yes rot yes dist gaussian
+timestep        2.0
+fix             md all nvt temp 300.0 300.0 100.0
+fix             squeeze all deform 1 x final 0 27.1442 y final 0 27.1442 z final 0 27.1442 remap x
+# squeeze to the app's box over 20 ps (never under 4 ps)
+run             $(round(2000+8000*v_scale))
+unfix           squeeze
+unfix           md
+fix             md all npt temp 300.0 300.0 100.0 iso 1.0 1.0 1000.0
+# 100 ps at 300 K and 1 bar
+run             $(round(50000*v_scale))
+print           "FINAL density ${dens} g/cm3, temperature $(temp:%.1f) K"
+write_data      meaco2_final.data
+write_dump      all xyz meaco2_final.xyz modify element O C N C O H H H H O H

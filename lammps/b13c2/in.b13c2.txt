@@ -1,0 +1,30 @@
+# Carbon Explorer: Carbides, Boron carbide, boron-rich
+# Rhombohedral: B₁₂ icosahedra linked by C–B–C chains; 45 atoms (C6B39); a = 5.653 Å, c = 12.156 Å (hexagonal axes).
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.b13c2 (45 atoms, positions as in the app)
+# and builds a 4 x 4 x 2 supercell (1,440 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was made (from the app's notes):
+# Boron carbide is one of the hardest materials known, used in body armour, sandblasting nozzles and, because boron
+# soaks up neutrons, in the control rods of nuclear reactors. Twelve boron atoms form an icosahedron at each corner
+# of a rhombohedral cell, and three-atom chains join the icosahedra along the long diagonal. Positions are from the
+# X-ray structure by Sologub, Michiue and Mori (Acta Cryst. E 68, i67 (2012), doi:10.1107/S1600536812033132; COD
+# 2235962), composition B₁₂.₈₈C₁.₉₉. A few sites there are shared between B and C or partly empty; this view takes
+# the majority atom on each, which gives B₁₃C₂ with C–B–C chains. In carbon-rich B₄C, one boron in each icosahedron
+# is replaced by carbon.
+#
+# Run:     lmp -in in.b13c2          (takes about a second)
+# Writes:  b13c2_supercell.data (LAMMPS data file) and b13c2_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.b13c2
+replicate       4 4 2
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      b13c2_supercell.data nocoeff
+write_dump      all xyz b13c2_supercell.xyz modify element C B
+print           "Built b13c2: 1440 atoms in a 4 x 4 x 2 supercell"

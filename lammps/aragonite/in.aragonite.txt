@@ -1,0 +1,24 @@
+# Carbon Explorer: Carbonate, Aragonite
+# Orthorhombic carbonate.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.aragonite (20 atoms, positions as in the app)
+# and builds a 5 x 3 x 4 supercell (1,200 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# An ideal orthorhombic crystal, Pmcn, a = 4.961, b = 7.967 and c = 5.740 Å. Source not recorded in the app.
+#
+# Run:     lmp -in in.aragonite          (takes about a second)
+# Writes:  aragonite_supercell.data (LAMMPS data file) and aragonite_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.aragonite
+replicate       5 3 4
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      aragonite_supercell.data nocoeff
+write_dump      all xyz aragonite_supercell.xyz modify element C O Ca
+print           "Built aragonite: 1200 atoms in a 5 x 3 x 4 supercell"

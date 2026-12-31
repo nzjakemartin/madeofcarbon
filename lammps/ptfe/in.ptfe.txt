@@ -1,0 +1,27 @@
+# Carbon Explorer: Teflon (PTFE), Crystal
+# Hexagonal polymer crystal, 15/7 helix.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.ptfe (45 atoms, positions as in the app)
+# and builds a 4 x 4 x 2 supercell (1,440 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# A chain built from the geometry of the 300 K neutron study of Soper, Page and Llobet (2013): C–C 1.54 Å, C–F
+# 1.36 Å, C–C–C 116°, F–C–F 109.47° and a = 5.687 Å. Fixing 15 CF₂ in 7 turns gives a backbone dihedral of
+# 165.8° and c = 19.55 Å. All helices right-handed and in register, rotated 6° to keep fluorines apart.
+#
+# Run:     lmp -in in.ptfe          (takes about a second)
+# Writes:  ptfe_supercell.data (LAMMPS data file) and ptfe_supercell.xyz (opens in OVITO, VMD or Jmol)
+# LAMMPS warns that the triclinic skew is large: that is the shape of this cell and does no harm here.
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.ptfe
+replicate       4 4 2
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      ptfe_supercell.data nocoeff
+write_dump      all xyz ptfe_supercell.xyz modify element C F
+print           "Built ptfe: 1440 atoms in a 4 x 4 x 2 supercell"

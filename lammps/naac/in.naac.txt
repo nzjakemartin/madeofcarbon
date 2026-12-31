@@ -1,0 +1,25 @@
+# Carbon Explorer: Acetic acid, Sodium acetate, anhydrous
+# Orthorhombic salt crystal (anhydrous).
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.naac (32 atoms, positions as in the app)
+# and builds a 4 x 2 x 4 supercell (1,024 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# One of the polymorphs at 100 K reported by Dittrich, Bergmann, Roloff and Reiss, Crystals 8, 213 (2018), COD
+# 1549467. The main oxygen position (86%) and one set of methyl hydrogens kept, with C–H set to 1.09 Å.
+#
+# Run:     lmp -in in.naac          (takes about a second)
+# Writes:  naac_supercell.data (LAMMPS data file) and naac_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.naac
+replicate       4 2 4
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      naac_supercell.data nocoeff
+write_dump      all xyz naac_supercell.xyz modify element C H O Na
+print           "Built naac: 1024 atoms in a 4 x 2 x 4 supercell"

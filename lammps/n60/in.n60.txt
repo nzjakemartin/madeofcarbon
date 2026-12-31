@@ -1,0 +1,60 @@
+# Carbon Explorer: Fullerenes, N@C₆₀
+# Endohedral fullerene, built here (GFN2-xTB); 61 atoms (C60N); Cage 7.0 Å across (atom centres); box 31 Å.
+#
+# Builds the structure shown in Carbon Explorer (data.n60, 61 atoms, positions as in the app), then runs a short
+# check with a stock LAMMPS potential, the AIREBO of Stuart, Tutein and Harrison, J. Chem. Phys. 112, 6472 (2000),
+# file CH.airebo; the nitrogen inside the cage feels the carbons only through a Lennard-Jones term from the UFF
+# parameters of Rappe et al., J. Am. Chem. Soc. 114, 10024 (1992), mixed geometrically (epsilon 0.003691 eV, sigma
+# 3.346 A): energy minimisation, then 10 ps at 300 K. It reports the energy and how many carbons have 2, 3 and 4
+# neighbours within 1.85 A (the app's sp, sp2 and sp3 count) before and after, so you can see how far the structure
+# moves under this potential. It is not how the model was made (below), and a different potential will relax it
+# differently.
+#
+# How the model was made (from the app's notes):
+# A single nitrogen atom trapped at the centre of a C₆₀ cage. The nitrogen does not bond to the cage: it stays a
+# free atom, whose three unpaired electrons give it a spin of 3/2, and the cage shields that spin so well that it
+# keeps its quantum state for a long time. Almeida Murphy and co-workers made it in 1996 by firing nitrogen ions
+# into solid C₆₀ and found an electron spin resonance signal like that of a free nitrogen atom (Phys. Rev. Lett. 77,
+# 1075 (1996), doi:10.1103/PhysRevLett.77.1075). Harneit proposed such molecules as the quantum bits of a quantum
+# computer (Phys. Rev. A 65, 032322 (2002), doi:10.1103/PhysRevA.65.032322), and Morton and co-workers measured its
+# spin relaxation in carbon disulfide (J. Chem. Phys. 124, 014508 (2006), doi:10.1063/1.2147262). Only a small
+# fraction of the cages catch a nitrogen, so the filled ones have to be separated from empty C₆₀. Built here: the
+# nitrogen placed at the centre of C₆₀ and the pair relaxed together as a quartet with GFN2-xTB (Bannwarth, Ehlert
+# and Grimme, J. Chem. Theory Comput. 15, 1652 (2019), doi:10.1021/acs.jctc.8b01176), run with tblite; the nitrogen
+# stays at the centre, 3.52 Å from every carbon.
+#
+# Run:     lmp -in in.n60
+# Needs:   CH.airebo, which comes with LAMMPS (the Windows installer sets LAMMPS_POTENTIALS so it is found; otherwise copy it from the potentials folder of your LAMMPS)
+# Writes:  n60_after.data and n60_after.xyz; energies are in eV (per atom in the printed lines)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.n60
+pair_style      hybrid airebo 3.0 1 1 lj/cut 10.0
+pair_coeff      * * airebo CH.airebo C NULL
+pair_coeff      1 2 lj/cut 0.003691 3.346
+pair_coeff      2 2 lj/cut 0.002992 3.261
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check yes
+group           carb type 1
+compute         cn carb coord/atom cutoff 1.85
+variable        sp  atom "type==1 && c_cn<=2"
+variable        sp2 atom "type==1 && c_cn==3"
+variable        sp3 atom "type==1 && c_cn>=4"
+compute         hyb carb reduce sum v_sp v_sp2 v_sp3
+thermo_style    custom step time temp pe press c_hyb[1] c_hyb[2] c_hyb[3]
+thermo_modify   norm no
+thermo          1000
+run             0
+print           "before: carbons with 2, 3, 4 neighbours $(c_hyb[1]:%.0f) $(c_hyb[2]:%.0f) $(c_hyb[3]:%.0f); energy $(pe/atoms:%.4f) per atom"
+min_style       cg
+minimize        1.0e-6 1.0e-8 1000 10000
+reset_timestep  0
+velocity        all create 300.0 20261228 mom yes rot yes dist gaussian
+fix             md all nvt temp 300.0 300.0 0.05
+timestep        0.0005
+run             20000
+print           "after: carbons with 2, 3, 4 neighbours $(c_hyb[1]:%.0f) $(c_hyb[2]:%.0f) $(c_hyb[3]:%.0f); energy $(pe/atoms:%.4f) per atom"
+write_data      n60_after.data nocoeff
+write_dump      all xyz n60_after.xyz modify element C N

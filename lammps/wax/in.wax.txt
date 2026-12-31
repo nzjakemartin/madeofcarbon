@@ -1,0 +1,25 @@
+# Carbon Explorer: Paraffin, Crystal
+# n-Eicosane, straight-chain alkane crystal.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.wax (62 atoms, positions as in the app)
+# and builds a 5 x 5 x 1 supercell (1,550 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# Carbon positions of n-eicosane, C₂₀H₄₂, from Nyburg and Gerson (1992, COD 2100754, X-ray). All hydrogens
+# placed afresh at 1.09 Å in ideal positions, since one in the file sat 1.32 Å from its carbon.
+#
+# Run:     lmp -in in.wax          (takes about a second)
+# Writes:  wax_supercell.data (LAMMPS data file) and wax_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.wax
+replicate       5 5 1
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      wax_supercell.data nocoeff
+write_dump      all xyz wax_supercell.xyz modify element C H
+print           "Built wax: 1550 atoms in a 5 x 5 x 1 supercell"

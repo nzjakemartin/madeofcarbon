@@ -1,0 +1,83 @@
+# Carbon Explorer: Lignin (softwood). Recreates the model shown in the app by the run that made it: 22 spruce
+# lignin chains (6179 atoms) from LigninBuilder (Vermaas et al., ACS Sustainable Chem. Eng. 7, 3443, 2019), as
+# Packmol packed them in a 63.7 A box (data.lignin_packed), are minimised, heated at 600 K, compressed at 600 K and
+# 1000 bar, released to 1 bar, cooled to 300 K and held, then minimised again. data.lignin is the structure as shown.
+#
+# Force field: CHARMM36 CGenFF with the CHARMM lignin parameters of Vermaas et al. (Green Chem. 21, 109, 2019) as
+# shipped with LigninBuilder, the same parameter files the app's OpenMM run read; written out for LAMMPS from the
+# same ParmEd system (Urey-Bradley terms in angle_style charmm, CHARMM 1-4 terms through dihedral_style charmm).
+# Check on the app's final frame: bond, angle with Urey-Bradley and dihedral energies match OpenMM to 0.01 kcal/mol
+# (4780.5, 3876.4 and 4736.6 kcal/mol); all nonbonded terms together 6047.7 here against 6049.1 in OpenMM without
+# its long-range dispersion correction. That correction (-198 kcal/mol in OpenMM) has no counterpart in LAMMPS's
+# CHARMM pair style, so the box here may come out slightly less dense.
+# Differences from the OpenMM run: Nose-Hoover thermostat and barostat in place of Langevin and Monte Carlo, PPPM
+# in place of PME, CHARMM's switching function between 10 and 12 A in place of OpenMM's, 1 fs steps for all of the
+# 600 K stages (OpenMM used 2 fs for the first 100 ps), and a slower, damped barostat while compressing at 1000
+# bar, where a fast one let the loose packing collapse and stopped the run. The app's model then had five bonds
+# threaded through rings, which were moved clear by hand and the box minimised again; this input does not do that
+# step. The random seeds differ, so the result matches the app statistically (density near 1.21 g/cm3), not atom
+# for atom.
+#
+# Run:     mpirun -np 4 lmp -in in.lignin     (850 ps of MD; about 2.8 hours on 4 laptop cores)
+# Check:   lmp -var scale 0.01 -in in.lignin    (each stage at 1% length, about 4 minutes on one core)
+# Writes:  lignin_final.data, lignin_final.xyz and log.lammps
+# Needs:   data.lignin_packed from the same folder
+
+variable        scale index 1.0           # run-length factor; 1 = the full protocol
+variable        seed  index 4928459
+units           real
+atom_style      full
+boundary        p p p
+bond_style      harmonic
+angle_style     charmm
+dihedral_style  charmm
+special_bonds   charmm
+pair_style      lj/charmm/coul/long 10.0 12.0
+pair_modify     mix arithmetic
+read_data       data.lignin_packed
+kspace_style    pppm 1.0e-5
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check yes
+variable        dens equal mass(all)/vol*1.66054      # g/cm3
+thermo_style    custom step time temp press pe density
+thermo          1000
+
+# 0. minimise the packed chains (OpenMM: 5000 iterations)
+minimize        1.0e-4 1.0e-6 5000 50000
+reset_timestep  0
+fix             hbonds all shake 0.0001 20 0 m 1.1    # bonds to hydrogen held rigid, as in the OpenMM run
+velocity        all create 600.0 ${seed} mom yes rot yes dist gaussian
+timestep        1.0
+
+# 1. 50 ps at 600 K in the packed box
+fix             md all nvt temp 600.0 600.0 100.0
+run             $(round(50000*v_scale))
+unfix           md
+# 2. compress: 200 ps at 600 K and 1000 bar (a slow, damped barostat, as the loose packing collapses fast)
+fix             md all npt temp 600.0 600.0 100.0 iso 1000.0 1000.0 5000.0 drag 1.0
+run             $(round(200000*v_scale))
+unfix           md
+# 3. release: 100 ps at 600 K and 1 bar
+fix             md all npt temp 600.0 600.0 100.0 iso 1.0 1.0 1000.0
+run             $(round(100000*v_scale))
+unfix           md
+# 4. cool from 600 to 450 K over 150 ps
+fix             md all npt temp 600.0 450.0 100.0 iso 1.0 1.0 1000.0
+run             $(round(150000*v_scale))
+unfix           md
+# 5. cool from 450 to 300 K over 150 ps, now with 2 fs steps
+timestep        2.0
+fix             md all npt temp 450.0 300.0 100.0 iso 1.0 1.0 1000.0
+run             $(round(75000*v_scale))
+unfix           md
+# 6. hold: 200 ps at 300 K and 1 bar
+fix             md all npt temp 300.0 300.0 100.0 iso 1.0 1.0 1000.0
+run             $(round(100000*v_scale))
+unfix           md
+print           "FINAL density ${dens} g/cm3, box $(lx:%.3f) A, temperature $(temp:%.1f) K"
+
+# 7. minimise in the final box
+unfix           hbonds
+minimize        1.0e-6 1.0e-8 5000 50000
+write_data      lignin_final.data
+write_dump      all xyz lignin_final.xyz modify element C C C C C C C C C C C C H H H H H H O O O

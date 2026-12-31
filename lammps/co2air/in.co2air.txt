@@ -1,0 +1,48 @@
+# Carbon Explorer: Dioxide, Atmosphere
+# Humid air at 25 °C and 1 bar, with one CO₂.
+#
+# Recreates the gas shown in Carbon Explorer: one CO2 at the centre of a 461.3 A cube of humid air at 25 °C and 1
+# bar: 1833 N2, 492 O2, 22 Ar and 38 H2O (about 420 ppm CO2), placed at random with no two atoms of different
+# molecules closer than 3 A, and nothing within 15 A of the CO2. The app's snapshot was made the same way with
+# Packmol (tolerance 3 A, nothing within 15 A of the CO2); the random seed differs, so this matches it
+# statistically, not atom for atom. Molecule shapes are those in the app. No interatomic potential is set
+# (pair_style zero) and nothing is run: at gas densities the structure is just this random placement. Add a force
+# field to simulate it.
+#
+# Run:     lmp -in in.co2air
+# Writes:  co2air_built.data and co2air_built.xyz
+# Needs:   the mol.co2air.* molecule files from the same folder
+
+variable        seed index 4928459
+units           real
+atom_style      molecular
+boundary        p p p
+region          box block 0 461.3000 0 461.3000 0 461.3000
+create_box      5 box bond/types 1 extra/bond/per/atom 4 extra/special/per/atom 8
+mass            1 12.011    # C
+mass            2 1.008    # H
+mass            3 15.999    # O
+mass            4 14.007    # N
+mass            5 39.948    # Ar
+bond_style      zero
+bond_coeff      *
+pair_style      zero 8.0
+pair_coeff      * *
+molecule        m1 mol.co2air.1    # CO2
+molecule        m2 mol.co2air.2    # Ar
+molecule        m3 mol.co2air.3    # H2O
+molecule        m4 mol.co2air.4    # O2
+molecule        m5 mol.co2air.5    # N2
+create_atoms    0 single 230.6500 230.6500 230.6500 mol m1 $(v_seed+1) units box
+region          air sphere 230.6500 230.6500 230.6500 16.5 side out units box
+create_atoms    0 random 38 $(v_seed+30) air mol m3 $(v_seed+31) overlap 3 maxtry 1000
+create_atoms    0 random 492 $(v_seed+40) air mol m4 $(v_seed+41) overlap 3 maxtry 1000
+create_atoms    0 random 1833 $(v_seed+50) air mol m5 $(v_seed+51) overlap 3 maxtry 1000
+create_atoms    0 random 22 $(v_seed+20) air mol m2 $(v_seed+21) overlap 3 maxtry 1000
+variable        nat equal count(all)
+if "${nat} != 4789" then "print 'Only ${nat} of 4789 atoms were placed; try another seed: lmp -var seed 12345 -in in.co2air'" "quit 1"
+fix             hold all nve
+run             0
+print           "Built co2air: ${nat} atoms in a 461.30 A cube"
+write_data      co2air_built.data nocoeff
+write_dump      all xyz co2air_built.xyz modify element C H O N Ar

@@ -1,0 +1,25 @@
+# Carbon Explorer: Activated carbon, Disordered
+# Atomistic model of porous carbon.
+#
+# Recreates the structure shown in Carbon Explorer: reads the model in data.actc (31895 atoms, positions as in the app)
+# and writes it out again; at 86.0 x 86.0 x 86.0 A it is already a periodic model, so it is not replicated. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# 31,895 carbon atoms in a periodic 86.0 Å cell at 1.0 g/cm³, from the 1.0clean-coord model of de Tomas et al.,
+# Carbon 119, 1–9 (2017).
+#
+# Run:     lmp -in in.actc          (takes about a second)
+# Writes:  actc_supercell.data (LAMMPS data file) and actc_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.actc
+# (no replicate: the model is already large)
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      actc_supercell.data nocoeff
+write_dump      all xyz actc_supercell.xyz modify element C
+print           "Built actc: 31895 atoms in a 1 x 1 x 1 supercell"

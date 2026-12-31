@@ -1,0 +1,27 @@
+# Carbon Explorer: DNA, Crystal
+# Dickerson–Drew dodecamer d(CGCGAATTCGCG)₂.
+#
+# Recreates the structure shown in Carbon Explorer: reads the model in data.dna (3032 atoms, positions as in the app)
+# and writes it out again; at 25.6 x 40.1 x 66.1 A it is already a periodic model, so it is not replicated. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# The Dickerson–Drew dodecamer, d(CGCGAATTCGCG)₂, as refined at 1.30 Å (PDB 8F2W; Ogbonna and Wilson 2023).
+# Hydrogens added in OpenMM (AMBER OL15 DNA, TIP3P water) by relaxing only the hydrogens across the periodic
+# cell, then set to neutron bond lengths. 125 of the 135 ordered waters and the Mg²⁺ with its six waters are
+# included.
+#
+# Run:     lmp -in in.dna          (takes about a second)
+# Writes:  dna_supercell.data (LAMMPS data file) and dna_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.dna
+# (no replicate: the model is already large)
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      dna_supercell.data nocoeff
+write_dump      all xyz dna_supercell.xyz modify element C H O N P
+print           "Built dna: 3032 atoms in a 1 x 1 x 1 supercell"

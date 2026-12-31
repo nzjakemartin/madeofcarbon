@@ -1,0 +1,25 @@
+# Carbon Explorer: Calcium carbide, Crystal
+# Tetragonal, stretched rock salt.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.cac2 (6 atoms, positions as in the app)
+# and builds a 6 x 6 x 4 supercell (864 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# An ideal tetragonal crystal, I4/mmm, a = 3.89 Å and c = 6.38 Å, with C≡C 1.20 Å. Source not recorded in the
+# app.
+#
+# Run:     lmp -in in.cac2          (takes about a second)
+# Writes:  cac2_supercell.data (LAMMPS data file) and cac2_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.cac2
+replicate       6 6 4
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      cac2_supercell.data nocoeff
+write_dump      all xyz cac2_supercell.xyz modify element C Ca
+print           "Built cac2: 864 atoms in a 6 x 6 x 4 supercell"

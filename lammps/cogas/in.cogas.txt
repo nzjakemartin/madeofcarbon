@@ -1,0 +1,34 @@
+# Carbon Explorer: Monoxide, Gas
+# Pure carbon monoxide at 25 °C.
+#
+# Recreates the gas shown in Carbon Explorer: 42 carbon monoxide molecules in a 120.0 A cube (1 bar and 25 °C),
+# placed at random with no two atoms of different molecules closer than 6 A. The app's snapshot was made the same
+# way with Packmol (tolerance 6 A); the random seed differs, so this matches it statistically, not atom for atom.
+# Molecule shapes are those in the app. No interatomic potential is set (pair_style zero) and nothing is run: at gas
+# densities the structure is just this random placement. Add a force field to simulate it.
+#
+# Run:     lmp -in in.cogas
+# Writes:  cogas_built.data and cogas_built.xyz
+# Needs:   the mol.cogas.* molecule files from the same folder
+
+variable        seed index 4928459
+units           real
+atom_style      molecular
+boundary        p p p
+region          box block 0 120.0065 0 120.0065 0 120.0065
+create_box      2 box bond/types 1 extra/bond/per/atom 4 extra/special/per/atom 8
+mass            1 12.011    # C
+mass            2 15.999    # O
+bond_style      zero
+bond_coeff      *
+pair_style      zero 8.0
+pair_coeff      * *
+molecule        m1 mol.cogas.1    # CO
+create_atoms    0 random 42 $(v_seed+10) NULL mol m1 $(v_seed+11) overlap 6 maxtry 1000
+variable        nat equal count(all)
+if "${nat} != 84" then "print 'Only ${nat} of 84 atoms were placed; try another seed: lmp -var seed 12345 -in in.cogas'" "quit 1"
+fix             hold all nve
+run             0
+print           "Built cogas: ${nat} atoms in a 120.01 A cube"
+write_data      cogas_built.data nocoeff
+write_dump      all xyz cogas_built.xyz modify element C O

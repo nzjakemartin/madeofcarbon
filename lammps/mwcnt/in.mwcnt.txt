@@ -1,0 +1,51 @@
+# Carbon Explorer: Nanotubes, Multi-walled nanotube
+# Five nested armchair tubes, built here; 300 atoms (C300); c = 2.460 Å along the tube; tubes 56 Å apart.
+#
+# Builds the structure shown in Carbon Explorer (data.mwcnt, 300 atoms, positions as in the app; repeated 1 x 1 x 7
+# to 2,100 atoms so that each side is at least 15 A), then runs a short check with a stock LAMMPS potential, the
+# AIREBO of Stuart, Tutein and Harrison, J. Chem. Phys. 112, 6472 (2000), file CH.airebo: energy minimisation, then
+# 10 ps at 300 K. It reports the energy and how many carbons have 2, 3 and 4 neighbours within 1.85 A (the app's sp,
+# sp2 and sp3 count) before and after, so you can see how far the structure moves under this potential. It is not
+# how the model was made (below), and a different potential will relax it differently.
+#
+# How the model was made (from the app's notes):
+# Most nanotubes made in bulk have several walls, nested like the rings of a tree trunk. This idealised one was
+# built for Carbon Explorer: five armchair tubes, (5,5), (10,10), (15,15), (20,20) and (25,25), each wall 3.39 Å
+# outside the last, close to the 3.35 Å spacing of graphite, so the outer tube is 3.4 nm across. Industrial
+# multi-walled tubes are usually 10 to 20 nm across with many more walls, and their walls are not all armchair. Fly
+# along [001] to travel down the middle.
+#
+# Run:     lmp -in in.mwcnt
+# Needs:   CH.airebo, which comes with LAMMPS (the Windows installer sets LAMMPS_POTENTIALS so it is found; otherwise copy it from the potentials folder of your LAMMPS)
+# Writes:  mwcnt_after.data and mwcnt_after.xyz; energies are in eV (per atom in the printed lines)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.mwcnt
+replicate       1 1 7
+pair_style      airebo 3.0 1 1
+pair_coeff      * * CH.airebo C
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check yes
+group           carb type 1
+compute         cn carb coord/atom cutoff 1.85
+variable        sp  atom "type==1 && c_cn<=2"
+variable        sp2 atom "type==1 && c_cn==3"
+variable        sp3 atom "type==1 && c_cn>=4"
+compute         hyb carb reduce sum v_sp v_sp2 v_sp3
+thermo_style    custom step time temp pe press c_hyb[1] c_hyb[2] c_hyb[3]
+thermo_modify   norm no
+thermo          1000
+run             0
+print           "before: carbons with 2, 3, 4 neighbours $(c_hyb[1]:%.0f) $(c_hyb[2]:%.0f) $(c_hyb[3]:%.0f); energy $(pe/atoms:%.4f) per atom"
+min_style       cg
+minimize        1.0e-6 1.0e-8 1000 10000
+reset_timestep  0
+velocity        all create 300.0 20261228 mom yes rot yes dist gaussian
+fix             md all nvt temp 300.0 300.0 0.05
+timestep        0.0005
+run             20000
+print           "after: carbons with 2, 3, 4 neighbours $(c_hyb[1]:%.0f) $(c_hyb[2]:%.0f) $(c_hyb[3]:%.0f); energy $(pe/atoms:%.4f) per atom"
+write_data      mwcnt_after.data nocoeff
+write_dump      all xyz mwcnt_after.xyz modify element C

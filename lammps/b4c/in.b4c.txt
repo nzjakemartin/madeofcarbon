@@ -1,0 +1,34 @@
+# Carbon Explorer: Carbides, Boron carbide
+# Rhombohedral: B₁₁C icosahedra linked by C–B–C chains (built here); 45 atoms (C9B36); a = 5.653 Å, c = 12.156 Å (hexagonal axes).
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.b4c (45 atoms, positions as in the app)
+# and builds a 4 x 4 x 2 supercell (1,440 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was made (from the app's notes):
+# Boron carbide is usually written B₄C, but its composition varies towards the boron-rich B₁₃C₂. This form is built
+# from the X-ray structure of Sologub, Michiue and Mori (Acta Cryst. E 68, i67 (2012),
+# doi:10.1107/S1600536812033132; COD 2235962), refined composition B₁₂.₈₈C₁.₉₉, by replacing one polar boron in each
+# of the three icosahedra of the hexagonal cell with carbon. That gives B₁₁C icosahedra and C–B–C chains, B₁₂C₃ =
+# B₄C: 36 B and 9 C per cell. Mauri, Vast and Pickard (Phys. Rev. Lett. 87, 085506 (2001),
+# doi:10.1103/PhysRevLett.87.085506) compared NMR spectra with density functional calculations and found that most
+# icosahedra in B₄C hold their carbon on a polar site (one bonded to the next icosahedron) and that the chains are
+# C–B–C. Here the carbon takes the same polar site (the one with the largest fractional z) in each icosahedron,
+# whereas in the real material it is spread over all six; the cell (a = 5.653, c = 12.156 Å) and positions are the
+# boron-rich crystal's, not relaxed. The icosahedral carbon has six neighbours at 1.73 to 1.83 Å, so it counts as
+# off the sp/sp²/sp³ triangle in the Hybridisation tab. Density from the cell: 2.46 g/cm³.
+#
+# Run:     lmp -in in.b4c          (takes about a second)
+# Writes:  b4c_supercell.data (LAMMPS data file) and b4c_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.b4c
+replicate       4 4 2
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      b4c_supercell.data nocoeff
+write_dump      all xyz b4c_supercell.xyz modify element C B
+print           "Built b4c: 1440 atoms in a 4 x 4 x 2 supercell"

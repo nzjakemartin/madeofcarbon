@@ -1,0 +1,46 @@
+# Carbon Explorer: RuBisCO, whole enzyme
+# Activated spinach RuBisCO with the six-carbon intermediate analogue CABP (PDB 8RUC); 51,566 atoms (C23984H10830O10072N6456S200P16Mg8); Enzyme 134 Å across (atom centres); box 166 Å.
+#
+# Builds the structure shown in Carbon Explorer from data.rubisco (51,566 atoms, positions as in the app) and
+# measures it: the radial distribution function to 8 A (all pairs and carbon-carbon, in rdf_rubisco.txt); how many
+# carbons have 2, 3 and 4 neighbours within 1.85 A (the app's sp, sp2 and sp3 count); the radius of gyration. No
+# interatomic potential is set and nothing moves: no stock LAMMPS potential covers this structure well, so this is
+# the model as published or built, ready for a force field of your choice. In this model hydrogens are shown only
+# near the active sites (see below), so most carbons further away count 2 or 3 neighbours.
+#
+# How the model was made (from the app's notes):
+# PDB 8RUC: activated spinach RuBisCO with Mg²⁺ and the six-carbon intermediate analogue CABP at 1.6 Å (Andersson,
+# J. Mol. Biol. 259, 160 (1996), doi:10.1006/jmbi.1996.0310). The asymmetric unit holds L₄S₄, half the enzyme; the
+# other half is made with the second operator of the file's biological assembly (REMARK 350). Lysine 201 of every
+# large chain is carbamylated (residue KCX). Hydrogens: protein and water with OpenMM 8.6 Modeller.addHydrogens at
+# pH 7, with lysine 201 built as neutral lysine and one N–H removed when the carbamate was put back; CABP with
+# RDKit, both phosphates −2 and the carboxylate −1 (net −5). Hydrogens on the protein and CABP are shown only on
+# residues with an atom within 8 Å of a site (KCX 201, Mg²⁺, CABP), 4,750 of them; all 3,040 waters keep both
+# hydrogens (6,080). Modeller left the X–H bonds at 1.10 to 1.23 Å, so they were reset to C–H 1.09, N–H 1.01, O–H
+# 0.96 and S–H 1.34 Å, and the few hydrogens it pointed into a neighbour or at the Mg²⁺ (cysteine CH₂ groups and one
+# CABP hydroxyl per site) were rebuilt. The map, hybridisation and family use the fully hydrogenated enzyme. 4,720
+# of the 4,784 residues were resolved; the missing ones are at chain ends.
+#
+# Run:     lmp -in in.rubisco          (takes a few seconds)
+# Writes:  rdf_rubisco.txt and rubisco.xyz; the counts are printed at the end
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.rubisco
+pair_style      zero 8.5       # no interactions: only the neighbour list the measurements need
+pair_coeff      * *
+group           carb type 1
+compute         cn carb coord/atom cutoff 1.85
+variable        sp  atom "type==1 && c_cn<=2"
+variable        sp2 atom "type==1 && c_cn==3"
+variable        sp3 atom "type==1 && c_cn>=4"
+compute         hyb carb reduce sum v_sp v_sp2 v_sp3
+compute         r all rdf 200 * * 1 1 cutoff 8.0
+fix             r all ave/time 1 1 1 c_r[*] file rdf_rubisco.txt mode vector
+compute         rg all gyration
+thermo_style    custom step atoms c_hyb[1] c_hyb[2] c_hyb[3] c_rg
+thermo_modify   norm no
+run             0
+print           "rubisco: carbons with 2, 3, 4 neighbours: $(c_hyb[1]:%.0f) $(c_hyb[2]:%.0f) $(c_hyb[3]:%.0f); radius of gyration $(c_rg:%.2f) A"
+write_dump      all xyz rubisco.xyz modify element C H O N S P Mg

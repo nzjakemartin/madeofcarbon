@@ -1,0 +1,61 @@
+# Carbon Explorer: Fullerenes, Carbon onion with a nanodiamond core
+# Diamond core inside C₅₄₀@C₉₆₀@C₁₅₀₀, built here; 3,175 atoms (C3175); Onion 3.8 nm across (atom centres); box 63 Å.
+#
+# Builds the structure shown in Carbon Explorer (data.oniondia, 3,175 atoms, positions as in the app), then runs a
+# short check with a stock LAMMPS potential, the AIREBO of Stuart, Tutein and Harrison, J. Chem. Phys. 112, 6472
+# (2000), file CH.airebo: energy minimisation, then 10 ps at 300 K. It reports the energy and how many carbons have
+# 2, 3 and 4 neighbours within 1.85 A (the app's sp, sp2 and sp3 count) before and after, so you can see how far the
+# structure moves under this potential. It is not how the model was made (below), and a different potential will
+# relax it differently.
+#
+# How the model was made (from the app's notes):
+# Nanodiamond and carbon onions turn into each other. Heated in vacuum, nanodiamond particles graphitise from the
+# surface inwards, and part of the way there they are diamond cores wrapped in closed, curved graphitic shells, as
+# here (Kuznetsov, Chuvilin, Butenko, Mal’kov and Titov, Chem. Phys. Lett. 222, 343 (1994),
+# doi:10.1016/0009-2614(94)87072-1). In atomistic simulations of this annealing by Los, Pineau, Chevrot, Vignoles
+# and Leyssale, the change stopped at a diamond core inside a few fullerene shells at lower temperatures and went on
+# to a full onion at 3,000 K (Phys. Rev. B 80, 155420 (2009), doi:10.1103/PhysRevB.80.155420). The reverse also
+# happens: Banhart and Ajayan found that heated carbon onions under electron irradiation squeeze their centres hard
+# enough for diamond to form, the onions acting as nanoscopic pressure cells (Nature 382, 433 (1996),
+# doi:10.1038/382433a0). This model is a ball of diamond 1.2 nm across (175 atoms, cut around one atom, with any
+# carbon left with a single neighbour removed), placed inside the outer three shells of the five-shell onion (C₅₄₀,
+# C₉₆₀ and C₁₅₀₀) and relaxed with the AIREBO potential in LAMMPS (Stuart, Tutein and Harrison, J. Chem. Phys. 112,
+# 6472 (2000), doi:10.1063/1.481208). The closest atoms of the core and the innermost shell are 3.0 Å apart; after
+# relaxing, the core sits 1.9 Å off centre, held only by van der Waals forces. The surface atoms of the core keep
+# dangling bonds here (92 of them have only two or three neighbours); in real nanodiamonds the surface reconstructs
+# into fullerene-like patches (Raty, Galli, Bostedt, van Buuren and Terminello, Phys. Rev. Lett. 90, 037401 (2003),
+# doi:10.1103/PhysRevLett.90.037401).
+#
+# Run:     lmp -in in.oniondia
+# Needs:   CH.airebo, which comes with LAMMPS (the Windows installer sets LAMMPS_POTENTIALS so it is found; otherwise copy it from the potentials folder of your LAMMPS)
+# Writes:  oniondia_after.data and oniondia_after.xyz; energies are in eV (per atom in the printed lines)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.oniondia
+pair_style      airebo 3.0 1 1
+pair_coeff      * * CH.airebo C
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check yes
+group           carb type 1
+compute         cn carb coord/atom cutoff 1.85
+variable        sp  atom "type==1 && c_cn<=2"
+variable        sp2 atom "type==1 && c_cn==3"
+variable        sp3 atom "type==1 && c_cn>=4"
+compute         hyb carb reduce sum v_sp v_sp2 v_sp3
+thermo_style    custom step time temp pe press c_hyb[1] c_hyb[2] c_hyb[3]
+thermo_modify   norm no
+thermo          1000
+run             0
+print           "before: carbons with 2, 3, 4 neighbours $(c_hyb[1]:%.0f) $(c_hyb[2]:%.0f) $(c_hyb[3]:%.0f); energy $(pe/atoms:%.4f) per atom"
+min_style       cg
+minimize        1.0e-6 1.0e-8 1000 10000
+reset_timestep  0
+velocity        all create 300.0 20261228 mom yes rot yes dist gaussian
+fix             md all nvt temp 300.0 300.0 0.05
+timestep        0.0005
+run             20000
+print           "after: carbons with 2, 3, 4 neighbours $(c_hyb[1]:%.0f) $(c_hyb[2]:%.0f) $(c_hyb[3]:%.0f); energy $(pe/atoms:%.4f) per atom"
+write_data      oniondia_after.data nocoeff
+write_dump      all xyz oniondia_after.xyz modify element C

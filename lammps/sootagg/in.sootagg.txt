@@ -1,0 +1,58 @@
+# Carbon Explorer: Soot/ink, Carbon black agglomerate
+# Ten copies of the 14-primary carbon black aggregate, stuck where they touched; 9,185,250 atoms (6,832,920 C, 2,352,330 H); box 400 nm.
+#
+# Recreates the agglomerate shown in Carbon Explorer: reads the aggregate (data.cblack, 918,525 atoms, the same atoms as the Carbon
+# black aggregate download) ten times, turns each copy and moves it to where the app's build put it, and writes the 9,185,250-atom
+# result. The app draws one atom in eight; this builds all of them. No potential is set and nothing is simulated.
+#
+# How the model was made: ten copies of the 14-primary aggregate, each turned at random, were fired one at a time at the growing
+# cluster from random directions, each stopping where one of its primary spheres (radius 55 A) first came within 3.4 A of a sphere
+# already there (ballistic cluster-aggregate sticking, done in Python for the app). The turns and shifts below are the ones it used:
+# each copy is rotated about the aggregate's centre (979.9177 990.9546 964.1679 A) and then moved.
+#
+# Run:     lmp -in in.sootagg          (a few minutes; needs about 2 GB of memory)
+# Writes:  sootagg_built.data (about 500 MB) and sootagg_built.xyz (about 350 MB)
+# Needs:   data.cblack from the same folder
+# LAMMPS warns that write_dump comes before a full set-up and that no ghost atoms are made: both are expected, as nothing is computed.
+
+units           metal
+atom_style      atomic
+boundary        p p p
+region          box block 0 4000.0 0 4000.0 0 4000.0
+create_box      2 box
+atom_modify     sort 0 0.0     # the 400 nm box is mostly empty: no spatial sorting
+mass            1 12.011    # C
+mass            2 1.008     # H
+read_data       data.cblack add append group a1
+displace_atoms  a1 move 1362.9396 947.7296 929.5900 units box
+read_data       data.cblack add append group a2
+displace_atoms  a2 rotate 979.9177 990.9546 964.1679 -0.38323721 0.11624417 -0.91630592 112.005582 units box
+displace_atoms  a2 move 1253.6900 1342.9428 1086.5326 units box
+read_data       data.cblack add append group a3
+displace_atoms  a3 rotate 979.9177 990.9546 964.1679 -0.83542209 -0.04085807 -0.54808808 123.650602 units box
+displace_atoms  a3 move 1106.9833 1241.0826 889.3017 units box
+read_data       data.cblack add append group a4
+displace_atoms  a4 rotate 979.9177 990.9546 964.1679 0.87249367 -0.22560594 0.43342446 160.024855 units box
+displace_atoms  a4 move 1350.6484 1288.6212 561.0612 units box
+read_data       data.cblack add append group a5
+displace_atoms  a5 rotate 979.9177 990.9546 964.1679 -0.47159521 -0.88172270 -0.01276896 133.782464 units box
+displace_atoms  a5 move 1048.5749 562.5352 846.8377 units box
+read_data       data.cblack add append group a6
+displace_atoms  a6 rotate 979.9177 990.9546 964.1679 0.45669282 -0.45507555 0.76441998 152.686166 units box
+displace_atoms  a6 move 1288.3762 911.4652 687.8448 units box
+read_data       data.cblack add append group a7
+displace_atoms  a7 rotate 979.9177 990.9546 964.1679 -0.11898169 -0.12983042 0.98437159 94.123152 units box
+displace_atoms  a7 move 614.8426 478.2928 761.9226 units box
+read_data       data.cblack add append group a8
+displace_atoms  a8 rotate 979.9177 990.9546 964.1679 -0.24154265 -0.87036902 -0.42908615 61.403503 units box
+displace_atoms  a8 move 1300.3770 474.9619 926.5578 units box
+read_data       data.cblack add append group a9
+displace_atoms  a9 rotate 979.9177 990.9546 964.1679 -0.48357465 0.80853891 0.33529150 173.245949 units box
+displace_atoms  a9 move 956.3481 1473.9984 1357.8845 units box
+read_data       data.cblack add append group a10
+displace_atoms  a10 rotate 979.9177 990.9546 964.1679 0.10512161 0.33161024 -0.93754152 145.939079 units box
+displace_atoms  a10 move 761.7047 1109.8312 1430.7459 units box
+# no pair style and no run: at this size a neighbour list would only waste memory, and writing needs neither
+write_data      sootagg_built.data nocoeff
+write_dump      all xyz sootagg_built.xyz modify element C H
+print           "Built sootagg: $(atoms) atoms in ten copies of the aggregate"

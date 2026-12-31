@@ -1,0 +1,26 @@
+# Carbon Explorer: Graphene, Single sheet
+# A single sheet of sp² carbon.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.graphene (2 atoms, positions as in the app)
+# and builds a 6 x 6 x 1 supercell (72 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# A perfect sheet from geometry: a two-atom hexagonal cell with a = 2.464 Å (C–C 1.42 Å), as in graphite, and a
+# cell height of 20 Å so that each sheet has 20 Å of empty space above and below it.
+#
+# Run:     lmp -in in.graphene          (takes about a second)
+# Writes:  graphene_supercell.data (LAMMPS data file) and graphene_supercell.xyz (opens in OVITO, VMD or Jmol)
+# LAMMPS warns that the triclinic skew is large: that is the shape of this cell and does no harm here.
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.graphene
+replicate       6 6 1
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      graphene_supercell.data nocoeff
+write_dump      all xyz graphene_supercell.xyz modify element C
+print           "Built graphene: 72 atoms in a 6 x 6 x 1 supercell"

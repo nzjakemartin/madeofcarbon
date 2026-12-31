@@ -1,0 +1,31 @@
+# Carbon Explorer: Collagen
+# Crystal of a collagen model peptide (PDB 3B0S); 5,807 atoms (C1296H3118O1069N324); a = 29.31, b = 26.16, c = 74.51 Å, β = 92.28°.
+#
+# Recreates the structure shown in Carbon Explorer: reads the model in data.collagen (5,807 atoms, positions as in the app)
+# and writes it out again; at 29.3 x 26.2 x 74.5 A it is already a periodic model, so it is not replicated. No potential is set and nothing is simulated.
+#
+# How the model was made (from the app's notes):
+# Collagen is the most abundant protein in mammals: the rope of skin, tendon, cartilage and bone. Three protein
+# chains wind round each other into a triple helix, and every third residue must be glycine, the smallest amino
+# acid, to fit in the middle; proline and hydroxyproline fill many of the other places. This is the crystal of the
+# model peptide (Gly-Pro-Hyp)₉ at 1.45 Å resolution by Okuyama, Miyama, Mizuno and Bächinger (Biopolymers 97, 607
+# (2012), doi:10.1002/bip.22048; PDB 3B0S), with the 2₁ copy added to fill the cell. Hydrogens, which X-rays barely
+# see, were placed with OpenMM (with a hydroxyproline definition added) and set to standard bond lengths (C–H 1.09,
+# N–H 1.01, O–H 0.96 Å). 5,807 atoms, including the ordered water between the helices; water sites closer than 2.4 Å
+# to another oxygen (alternative positions in the crystal) were thinned so that none overlap; dashed lines are
+# hydrogen bonds.
+#
+# Run:     lmp -in in.collagen          (takes about a second)
+# Writes:  collagen_supercell.data (LAMMPS data file) and collagen_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.collagen
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      collagen_supercell.data nocoeff
+write_dump      all xyz collagen_supercell.xyz modify element C H O N
+print           "Built collagen: 5807 atoms (the model as shown)"

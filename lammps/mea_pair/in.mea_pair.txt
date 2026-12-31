@@ -1,0 +1,51 @@
+# Carbon Explorer: Amines with CO₂, MEA carbamate ion pair
+# One ion pair, GFN2-xTB in implicit water (built here); 25 atoms (C5H14O4N2); Pair 7.7 Å across (atom centres); box 25 Å.
+# Contents: 1 x O=C([O-])NCCO, 1 x [NH3+]CCO.
+#
+# Builds the structure shown in Carbon Explorer (data.mea_pair, 25 atoms, positions as in the app) with OpenFF Sage
+# parameters, then runs a short check: energy minimisation, then 20 ps at 300 K (the molecule alone in its box). It
+# reports the energy before and after, so you can see how the structure settles under Sage. It is not how the model
+# was made (below).
+#
+# Force field: OpenFF Sage 2.3.0 with AM1-BCC charges, written out for LAMMPS by OpenFF Interchange 0.5.5. LAMMPS
+# uses a hard 9 A cut-off where Sage switches van der Waals off from 8 to 9 A, and PPPM for the long-range
+# electrostatics; bonds to hydrogen are held rigid with SHAKE.
+#
+# How the model was made (from the app's notes):
+# The MEACOO⁻ and MEAH⁺ with the shortest N–H···O contact in the MEA box (1.69 Å), relaxed with GFN2-xTB in tblite
+# (BFGS to 0.02 eV/Å) with ALPB water. The ions stay ions: every N–H and O–H is kept. Carbamate O–C–O 127.6°, C–N
+# 1.42 Å.
+#
+# Run:     lmp -in in.mea_pair          (a minute or two)
+# Writes:  mea_pair_after.data and mea_pair_after.xyz; the energy (and density) before and after are printed
+
+units           real
+atom_style      full
+boundary        p p p
+bond_style      harmonic
+angle_style     harmonic
+dihedral_style  fourier
+improper_style  cvff
+special_bonds   lj 0.0 0.0 0.5 coul 0.0 0.0 0.8333333333
+pair_style      lj/cut/coul/long 9.0 9.0
+pair_modify     mix arithmetic
+read_data       data.mea_pair
+kspace_style    pppm 1.0e-5
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check yes
+variable        dens equal mass(all)/vol*1.66054      # g/cm3
+thermo_style    custom step time temp pe ebond eangle edihed evdwl ecoul elong press
+thermo          1000
+run             0
+print           "before: energy $(pe:%.1f) kcal/mol"
+min_style       cg
+minimize        1.0e-6 1.0e-8 1000 10000
+reset_timestep  0
+fix             hbonds all shake 0.0001 20 0 b 2 4 7
+velocity        all create 300.0 4928459 mom yes rot yes dist gaussian
+timestep        2.0
+fix             md all nvt temp 300.0 300.0 100.0
+run             10000
+print           "after: energy $(pe:%.1f) kcal/mol; temperature $(temp:%.1f) K"
+write_data      mea_pair_after.data
+write_dump      all xyz mea_pair_after.xyz modify element O C N C O H H H H

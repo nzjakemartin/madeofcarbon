@@ -1,0 +1,70 @@
+# Carbon Explorer: PFAS, GenX in water
+# Contents: 1080 x O, 1 x O=C([O-])C(F)(OC(F)(F)C(F)(F)C(F)(F)F)C(F)(F)F, 1 x [Na+]; 3261 atoms in a 32.24 A cube.
+#
+# Recreates the box shown in Carbon Explorer from scratch: places the molecules at random in a box 30% larger on each side
+# than the app's, removes overlaps by energy minimisation, squeezes it to the app's size over 20 ps,
+# and runs 100 ps at 25 °C and 1 bar, as the app's OpenMM run did.
+#
+# Force field: OpenFF Sage 2.2.1 with AM1-BCC charges, TIP3P water and Sage ions, written out for LAMMPS by OpenFF
+# Interchange 0.5.5. LAMMPS uses a hard 9 A cut-off where Sage switches van der Waals off from 8 to 9 A, and PPPM
+# for the long-range electrostatics; bonds to hydrogen are held rigid with SHAKE.
+# Differences from the app: Packmol packing is replaced by random placement and a short squeeze, and the random seeds
+# differ, so this box matches the app statistically (density, structure), not atom for atom.
+#
+# How the model was made (from the app's notes):
+# One HFPO-DA ion, which has lost its acid hydrogen, and one sodium ion among 1,080 water molecules at 25 °C and 1
+# bar, from 100 ps of molecular dynamics run here.
+#
+# Run:     lmp -in in.genxw
+# Check:   lmp -var scale 0.01 -in in.genxw    (each stage at 1% length, the squeeze at 4 ps; a few minutes)
+# Writes:  genxw_final.data, genxw_final.xyz and log.lammps
+# Needs:   ff.genxw and the mol.genxw.* molecule files from the same folder
+
+variable        scale index 1.0           # run-length factor; 1 = the full protocol
+variable        seed  index 4928459
+units           real
+atom_style      full
+boundary        p p p
+bond_style harmonic
+angle_style harmonic
+dihedral_style fourier
+improper_style cvff
+special_bonds lj 0.0 0.0 0.5 coul 0.0 0.0 0.8333333333 
+pair_style lj/cut/coul/long 9.0 9.0
+pair_modify mix arithmetic tail yes
+region          box block 0 41.9095 0 41.9095 0 41.9095
+create_box      8 box bond/types 7 angle/types 5 dihedral/types 7 improper/types 1 &
+                extra/bond/per/atom 6 extra/angle/per/atom 14 extra/dihedral/per/atom 32 extra/improper/per/atom 5 extra/special/per/atom 20
+include         ff.genxw
+molecule        m1 mol.genxw.1
+molecule        m2 mol.genxw.2
+molecule        m3 mol.genxw.3
+create_atoms    0 random 1 $(v_seed+1) NULL mol m1 $(v_seed+101) overlap 2.0 maxtry 500
+create_atoms    0 random 1 $(v_seed+2) NULL mol m2 $(v_seed+102) overlap 2.0 maxtry 500
+create_atoms    0 random 1080 $(v_seed+3) NULL mol m3 $(v_seed+103) overlap 2.0 maxtry 500
+variable        nmol equal count(all)
+if "${nmol} != 3261" then "print 'Only $(count(all)) of 3261 atoms were placed; try another seed: lmp -var seed 12345 -in in.genxw'" "quit 1"
+kspace_style    pppm 1.0e-5
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check yes
+variable        dens equal mass(all)/vol*1.66054      # g/cm3
+thermo_style    custom step time temp press pe density
+thermo          1000
+# remove overlaps from the random start
+minimize        1.0e-4 1.0e-6 1000 10000
+reset_timestep  0
+fix             hbonds all shake 0.0001 20 0 b 6 7 a 5
+velocity        all create 298.15 ${seed} mom yes rot yes dist gaussian
+timestep        2.0
+fix             md all nvt temp 298.15 298.15 100.0
+fix             squeeze all deform 1 x final 0 32.2381 y final 0 32.2381 z final 0 32.2381 remap x
+# squeeze to the app's box over 20 ps (never under 4 ps)
+run             $(round(2000+8000*v_scale))
+unfix           squeeze
+unfix           md
+fix             md all npt temp 298.15 298.15 100.0 iso 1.0 1.0 1000.0
+# 100 ps at 25 °C and 1 bar
+run             $(round(50000*v_scale))
+print           "FINAL density ${dens} g/cm3, temperature $(temp:%.1f) K"
+write_data      genxw_final.data
+write_dump      all xyz genxw_final.xyz modify element O C C F O Na O H

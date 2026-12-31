@@ -1,0 +1,25 @@
+# Carbon Explorer: Fullerenes, C₆₀ fullerite
+# Molecular crystal, face-centred cubic.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.c60 (240 atoms, positions as in the app)
+# and builds a 2 x 2 x 2 supercell (1,920 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# C₆₀ molecules on a face-centred cubic lattice, a = 14.17 Å, all held in one orientation (Fm-3). Source not
+# recorded in the app.
+#
+# Run:     lmp -in in.c60          (takes about a second)
+# Writes:  c60_supercell.data (LAMMPS data file) and c60_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.c60
+replicate       2 2 2
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      c60_supercell.data nocoeff
+write_dump      all xyz c60_supercell.xyz modify element C
+print           "Built c60: 1920 atoms in a 2 x 2 x 2 supercell"

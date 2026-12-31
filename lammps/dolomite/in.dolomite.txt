@@ -1,0 +1,28 @@
+# Carbon Explorer: Carbonate, Dolomite
+# Trigonal carbonate, ordered Ca and Mg layers; 30 atoms (C6O18Mg3Ca3); a = 4.807 Å, c = 16.002 Å (hexagonal axes, 24 °C).
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.dolomite (30 atoms, positions as in the app)
+# and builds a 5 x 5 x 2 supercell (1,500 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was made (from the app's notes):
+# Dolomite, CaMg(CO₃)₂, is calcite with every second layer of calcium replaced by magnesium, so calcium and
+# magnesium layers take turns between the layers of flat carbonate ions. It makes up whole mountain ranges, such as
+# the Dolomites in Italy, and is one of the carbonate minerals that CO₂ can end up in when it reacts with rock rich
+# in calcium and magnesium. Positions are from the X-ray refinement at 24 °C by Reeder and Markgraf (American
+# Mineralogist 71, 795 (1986); COD 9001004). Bonds show only C–O.
+#
+# Run:     lmp -in in.dolomite          (takes about a second)
+# Writes:  dolomite_supercell.data (LAMMPS data file) and dolomite_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.dolomite
+replicate       5 5 2
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      dolomite_supercell.data nocoeff
+write_dump      all xyz dolomite_supercell.xyz modify element C O Mg Ca
+print           "Built dolomite: 1500 atoms in a 5 x 5 x 2 supercell"

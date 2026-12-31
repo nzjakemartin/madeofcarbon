@@ -1,0 +1,26 @@
+# Carbon Explorer: Nanotubes, (8,8) bundle
+# Triangular bundle of single-walled tubes.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.nanotube (32 atoms, positions as in the app)
+# and builds a 2 x 2 x 6 supercell (768 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# An idealised triangular bundle of (8,8) armchair tubes, 1.08 nm across, with walls 3.35 Å apart (a = 14.20 Å,
+# c = 2.46 Å). Built from tube geometry, not from a measured structure.
+#
+# Run:     lmp -in in.nanotube          (takes about a second)
+# Writes:  nanotube_supercell.data (LAMMPS data file) and nanotube_supercell.xyz (opens in OVITO, VMD or Jmol)
+# LAMMPS warns that the triclinic skew is large: that is the shape of this cell and does no harm here.
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.nanotube
+replicate       2 2 6
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      nanotube_supercell.data nocoeff
+write_dump      all xyz nanotube_supercell.xyz modify element C
+print           "Built nanotube: 768 atoms in a 2 x 2 x 6 supercell"

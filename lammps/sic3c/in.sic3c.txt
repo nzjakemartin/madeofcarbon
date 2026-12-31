@@ -1,0 +1,24 @@
+# Carbon Explorer: Silicon carbide, 3C
+# Zinc blende.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.sic3c (8 atoms, positions as in the app)
+# and builds a 5 x 5 x 5 supercell (1,000 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# An ideal zinc blende crystal, F-43m, a = 4.360 Å. Source not recorded in the app.
+#
+# Run:     lmp -in in.sic3c          (takes about a second)
+# Writes:  sic3c_supercell.data (LAMMPS data file) and sic3c_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.sic3c
+replicate       5 5 5
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      sic3c_supercell.data nocoeff
+write_dump      all xyz sic3c_supercell.xyz modify element C Si
+print           "Built sic3c: 1000 atoms in a 5 x 5 x 5 supercell"

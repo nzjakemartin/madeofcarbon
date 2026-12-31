@@ -1,0 +1,60 @@
+# Carbon Explorer: Graphene, Polycrystalline
+# The monolayer amorphous carbon sheet annealed in 2D with the same illustrative Stillinger-Weber potential.
+#
+# Recreates the model shown in Carbon Explorer: reads the MAC sheet (data.mac, the app's MAC model), heats it to 7500 K,
+# lowers it steadily to 3,000 K over 1 ns, cools it to 300 K over 100 ps and relaxes the sheet. The same LAMMPS build, settings and seed gives the app's model;
+# another build or number of processors gives a different but statistically similar sheet. data.polygraphene is the
+# structure shown in the app.
+#
+# Run:     lmp -in in.polygraphene          (about 50 minutes on one core; needs the MANYBODY package for pair_style sw)
+# Writes:  polygraphene_final.data (LAMMPS data file) and polygraphene_final.xyz (opens in OVITO, VMD or Jmol)
+# Units:   distance in Angstrom, time in ps, energy in eV, temperature in K. Temperatures belong to this model, not real carbon.
+
+# ----- 1. SETTINGS YOU MIGHT CHANGE -----
+variable  start   index 7500      # annealing temperature at the start (K)
+variable  end     index 3000      # annealing temperature at the end (K)
+variable  anneal  index 4000000   # annealing steps (4000000 steps = 1 ns)
+variable  cool    index 400000    # cooling steps to 300 K (400000 steps = 100 ps)
+variable  seed    index 777
+
+# ----- 2. READ THE MAC SHEET -----
+units         metal
+dimension     2
+boundary      p p p
+read_data     data.mac
+
+# ----- 3. HOW THE ATOMS INTERACT (the same illustrative Stillinger-Weber values as in.mac; not a published potential) -----
+print "C C C 4.93 1.265066 1.80 25.0 1.20 -0.5 7.049556277 0.6022245584 4 0 0" file temporary.sw
+pair_style    sw
+pair_coeff    * * temporary.sw C
+shell         rm temporary.sw
+compute       neighbours all coord/atom cutoff 1.85
+variable      is3 atom "c_neighbours == 3"
+compute       fraction3 all reduce ave v_is3
+thermo        40000
+thermo_style  custom step temp pe c_fraction3
+
+# ----- 4. ANNEAL, THEN COOL -----
+timestep      0.00025
+velocity      all create ${start} ${seed}
+fix           move all nve
+fix           heat all langevin ${start} ${end} 0.05 ${seed}
+fix           flat all enforce2d          # keep this fix last, or atoms drift out of the plane
+run           ${anneal}
+unfix         flat
+unfix         heat
+fix           heat all langevin ${end} 300 0.05 ${seed}
+fix           flat all enforce2d
+run           ${cool}
+
+# ----- 5. RELAX THE SHEET (box free to change size in the plane) AND SAVE -----
+velocity      all set 0 0 0
+unfix         heat
+unfix         move
+unfix         flat
+fix           resize all box/relax x 0 y 0 vmax 0.001
+min_modify    line quadratic
+minimize      0 0.000001 20000 200000
+print "Done. Three-neighbour fraction: $(c_fraction3:%.3f)   Energy: $(pe/atoms:%.3f) eV/atom"
+write_data    polygraphene_final.data
+write_dump    all xyz polygraphene_final.xyz modify element C

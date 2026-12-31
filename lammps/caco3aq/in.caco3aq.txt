@@ -1,0 +1,72 @@
+# Carbon Explorer: calcium and carbonate ions in water at 25 °C (supersaturated, as made in the app).
+# Contents: 20 x [O-]C([O-])=O, 20 x [Ca+2], 900 x O; 2800 atoms in a 29.92 A cube.
+#
+# Recreates the box shown in Carbon Explorer from scratch: places the molecules at random in a box 30% larger on each side
+# than the app's, removes overlaps by energy minimisation, squeezes it to the app's size over 20 ps,
+# and runs 500 ps at 25 °C and 1 bar, the force field setting the density, as the app's OpenMM run did.
+#
+# Force field: OpenFF Sage 2.2.1 for carbonate (charges as OpenFF assigned them) and TIP3P water, with the Li-Merz
+# 12-6 compromise (CM) set for Ca2+ in TIP3P water (Li, Roberts, Chakravorty and Merz, J. Chem. Theory Comput. 2013,
+# 9, 2733; epsilon 0.10592870 kcal/mol, Rmin/2 1.649 A), as the app's OpenMM run used; written out for LAMMPS by
+# OpenFF Interchange.
+# Differences from the OpenMM run: LAMMPS uses a hard 9 A cut-off where Sage switches van der Waals off from
+# 8 to 9 A, PPPM in place of PME, and a Nose-Hoover thermostat in place of Langevin. Water is held rigid at the
+# TIP3P geometry with SHAKE, as in the OpenMM run.
+# Check of the exported force field on the app's final frame: bond, angle and improper energies agree with OpenMM
+# within 0.1% (359.8, 2539.7 and 140.4 kcal/mol here; 360.0, 2539.2 and 140.4 in OpenMM); all nonbonded terms
+# together -23272.4 here against -23271.9 kcal/mol in OpenMM.
+# Differences from the app: Packmol packing is replaced by random placement and a short squeeze, and the random seeds
+# differ, so this box matches the app statistically (density, structure), not atom for atom.
+#
+# Run:     lmp -in in.caco3aq    (about 1.4 hours on one core)
+# Check:   lmp -var scale 0.01 -in in.caco3aq    (each stage at 1% length, the squeeze at 4 ps; a few minutes)
+# Writes:  caco3aq_final.data, caco3aq_final.xyz and log.lammps
+# Needs:   ff.caco3aq and the mol.caco3aq.* molecule files from the same folder
+
+variable        scale index 1.0           # run-length factor; 1 = the full protocol
+variable        seed  index 4928459
+units           real
+atom_style      full
+boundary        p p p
+bond_style harmonic
+angle_style harmonic
+improper_style cvff
+special_bonds lj 0.0 0.0 0.5 coul 0.0 0.0 0.8333333333 
+pair_style lj/cut/coul/long 9.0 9.0
+pair_modify mix arithmetic tail yes
+region          box block 0 38.9015 0 38.9015 0 38.9015
+create_box      5 box bond/types 3 angle/types 3 dihedral/types 0 improper/types 1 &
+                extra/bond/per/atom 5 extra/angle/per/atom 5 extra/dihedral/per/atom 3 extra/improper/per/atom 5 extra/special/per/atom 7
+include         ff.caco3aq
+molecule        m1 mol.caco3aq.2
+molecule        m2 mol.caco3aq.1
+molecule        m3 mol.caco3aq.3
+create_atoms    0 random 20 $(v_seed+1) NULL mol m1 $(v_seed+101) overlap 2.0 maxtry 500
+create_atoms    0 random 20 $(v_seed+2) NULL mol m2 $(v_seed+102) overlap 2.0 maxtry 500
+create_atoms    0 random 900 $(v_seed+3) NULL mol m3 $(v_seed+103) overlap 2.0 maxtry 500
+variable        nmol equal count(all)
+if "${nmol} != 2800" then "print 'Only $(count(all)) of 2800 atoms were placed; try another seed: lmp -var seed 12345 -in in.caco3aq'" "quit 1"
+kspace_style    pppm 1.0e-5
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check yes
+variable        dens equal mass(all)/vol*1.66054      # g/cm3
+thermo_style    custom step time temp press pe density
+thermo          1000
+# remove overlaps from the random start
+minimize        1.0e-4 1.0e-6 1000 10000
+reset_timestep  0
+fix             hbonds all shake 0.0001 20 0 b 3 a 3
+velocity        all create 298.15 ${seed} mom yes rot yes dist gaussian
+timestep        2.0
+fix             md all nvt temp 298.15 298.15 100.0
+fix             squeeze all deform 1 x final 0 29.9242 y final 0 29.9242 z final 0 29.9242 remap x
+# squeeze to the app's box over 20 ps (never under 4 ps)
+run             $(round(2000+8000*v_scale))
+unfix           squeeze
+unfix           md
+fix             md all npt temp 298.15 298.15 100.0 iso 1.0 1.0 1000.0
+# 500 ps at 25 °C and 1 bar, the force field setting the density
+run             $(round(250000*v_scale))
+print           "FINAL density ${dens} g/cm3, temperature $(temp:%.1f) K"
+write_data      caco3aq_final.data
+write_dump      all xyz caco3aq_final.xyz modify element Ca O C O H

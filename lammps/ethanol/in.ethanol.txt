@@ -1,0 +1,64 @@
+# Carbon Explorer: liquid ethanol at 25 °C.
+# Contents: 400 x CCO; 3600 atoms in a 33.90 A cube.
+#
+# Recreates the box shown in Carbon Explorer from scratch: places the molecules at random in a box 30% larger on each side
+# than the app's, removes overlaps by energy minimisation, squeezes it to the app's size over 20 ps,
+# and runs 100 ps at 25 °C and fixed volume, as the app's OpenMM run did.
+#
+# Force field: OpenFF Sage 2.2.1 with AM1-BCC charges (TIP3P water and Sage ions where present), written out
+# for LAMMPS by OpenFF Interchange from the app's OpenMM run (100 ps at fixed volume).
+# Differences from the OpenMM run: LAMMPS uses a hard 9 A cut-off where Sage switches van der Waals off from
+# 8 to 9 A, PPPM in place of PME, and a Nose-Hoover thermostat in place of Langevin; so this reproduces the
+# box statistically, not atom for atom. Bonds to hydrogen (and water) are held rigid with SHAKE, as in the OpenMM run.
+# Check of the exported force field on the app's final frame: bond, angle, torsion and electrostatic energies agree with OpenMM within 0.2%
+# (electrostatics -3440.3 here, -3440.3 kcal/mol in OpenMM); van der Waals differs by 9%
+# (-1351.7 against -1235.3 kcal/mol) because of the cut-off treatment above. 1 ps test run: 301.7 K.
+# Differences from the app: Packmol packing is replaced by random placement and a short squeeze, and the random seeds
+# differ, so this box matches the app statistically (density, structure), not atom for atom.
+#
+# Run:     lmp -in in.ethanol    (about 20 minutes on one core)
+# Check:   lmp -var scale 0.01 -in in.ethanol    (each stage at 1% length, the squeeze at 4 ps; a few minutes)
+# Writes:  ethanol_final.data, ethanol_final.xyz and log.lammps
+# Needs:   ff.ethanol and the mol.ethanol.* molecule files from the same folder
+
+variable        scale index 1.0           # run-length factor; 1 = the full protocol
+variable        seed  index 4928459
+units           real
+atom_style      full
+boundary        p p p
+bond_style harmonic
+angle_style harmonic
+dihedral_style fourier
+special_bonds lj 0.0 0.0 0.5 coul 0.0 0.0 0.8333333333 
+pair_style lj/cut/coul/long 9.0 9.0
+pair_modify mix arithmetic tail yes
+region          box block 0 44.0759 0 44.0759 0 44.0759
+create_box      5 box bond/types 4 angle/types 3 dihedral/types 6 improper/types 0 &
+                extra/bond/per/atom 6 extra/angle/per/atom 12 extra/dihedral/per/atom 18 extra/improper/per/atom 3 extra/special/per/atom 12
+include         ff.ethanol
+molecule        m1 mol.ethanol.1
+create_atoms    0 random 400 $(v_seed+1) NULL mol m1 $(v_seed+101) overlap 2.0 maxtry 500
+variable        nmol equal count(all)
+if "${nmol} != 3600" then "print 'Only $(count(all)) of 3600 atoms were placed; try another seed: lmp -var seed 12345 -in in.ethanol'" "quit 1"
+kspace_style    pppm 1.0e-5
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check yes
+variable        dens equal mass(all)/vol*1.66054      # g/cm3
+thermo_style    custom step time temp press pe density
+thermo          1000
+# remove overlaps from the random start
+minimize        1.0e-4 1.0e-6 1000 10000
+reset_timestep  0
+fix             hbonds all shake 0.0001 20 0 b 2 4
+velocity        all create 298.15 ${seed} mom yes rot yes dist gaussian
+timestep        2.0
+fix             md all nvt temp 298.15 298.15 100.0
+fix             squeeze all deform 1 x final 0 33.9045 y final 0 33.9045 z final 0 33.9045 remap x
+# squeeze to the app's box over 20 ps (never under 4 ps)
+run             $(round(2000+8000*v_scale))
+unfix           squeeze
+# 100 ps at 25 °C and fixed volume
+run             $(round(50000*v_scale))
+print           "FINAL density ${dens} g/cm3, temperature $(temp:%.1f) K"
+write_data      ethanol_final.data
+write_dump      all xyz ethanol_final.xyz modify element C O H H H

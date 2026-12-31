@@ -1,0 +1,39 @@
+# Carbon Explorer: RuBisCO, active site, split into two 3-PG
+# Active site of spinach RuBisCO (PDB 1AA1); 1,308 atoms (C396H645O150N109S5P2Mg); Cluster 36 Å across; box 64 Å.
+#
+# Builds the structure shown in Carbon Explorer from data.rbc_3pg (1,308 atoms, positions as in the app) and
+# measures it: the radial distribution function to 8 A (all pairs and carbon-carbon, in rdf_rbc_3pg.txt); how many
+# carbons have 2, 3 and 4 neighbours within 1.85 A (the app's sp, sp2 and sp3 count); the radius of gyration. No
+# interatomic potential is set and nothing moves: no stock LAMMPS potential covers this structure well, so this is
+# the model as published or built, ready for a force field of your choice.
+#
+# How the model was made (from the app's notes):
+# PDB 1AA1, activated spinach RuBisCO with Mg²⁺ and two 3-phosphoglycerate per site, 2.2 Å (Taylor and Andersson,
+# Biochemistry 36, 4041 (1997), doi:10.1021/bi962818w). After superposition on 8RUC (159 Cα, RMSD 0.40 Å), the
+# phosphorus of 3-PG 477 sits 0.6 Å from CABP's P1 (the phosphate on C1, next to the carboxylated C2) and 3-PG 478
+# 1.6 Å from P2. So 3-PG 477 is the product of C1, C2 and the added CO₂, and its carboxyl carbon C1 (2.99 Å from the
+# Mg²⁺) is the CO₂ carbon that is ringed. 82 residues and ligands, 24 waters, 1,308 atoms; each 3-PG −3.
+#
+# Run:     lmp -in in.rbc_3pg          (takes a few seconds)
+# Writes:  rdf_rbc_3pg.txt and rbc_3pg.xyz; the counts are printed at the end
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.rbc_3pg
+pair_style      zero 8.5       # no interactions: only the neighbour list the measurements need
+pair_coeff      * *
+group           carb type 1
+compute         cn carb coord/atom cutoff 1.85
+variable        sp  atom "type==1 && c_cn<=2"
+variable        sp2 atom "type==1 && c_cn==3"
+variable        sp3 atom "type==1 && c_cn>=4"
+compute         hyb carb reduce sum v_sp v_sp2 v_sp3
+compute         r all rdf 200 * * 1 1 cutoff 8.0
+fix             r all ave/time 1 1 1 c_r[*] file rdf_rbc_3pg.txt mode vector
+compute         rg all gyration
+thermo_style    custom step atoms c_hyb[1] c_hyb[2] c_hyb[3] c_rg
+thermo_modify   norm no
+run             0
+print           "rbc_3pg: carbons with 2, 3, 4 neighbours: $(c_hyb[1]:%.0f) $(c_hyb[2]:%.0f) $(c_hyb[3]:%.0f); radius of gyration $(c_rg:%.2f) A"
+write_dump      all xyz rbc_3pg.xyz modify element C H O N S P Mg

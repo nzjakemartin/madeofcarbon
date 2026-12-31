@@ -1,0 +1,56 @@
+# Carbon Explorer: Coal, low-volatile bituminous
+# Atomistic coal model (KS-325 model M1); 284 atoms (C159H104O17N2S2); a = 11.59, b = 14.89, c = 15.36 Å.
+#
+# Builds the structure shown in Carbon Explorer (data.coallvb, 284 atoms, positions as in the app; repeated 2 x 2 x
+# 1 to 1,136 atoms so that each side is at least 15 A), then runs a short check with a stock LAMMPS potential, the
+# ReaxFF hydrocarbon parameters with N, O and S of Mattsson, Lane, Cochrane, Desjarlais, Thompson, Pierce and Grest,
+# Phys. Rev. B 81, 054103 (2010), file ffield.reax.mattsson: energy minimisation, then 5 ps at 300 K. It reports the
+# energy and how many carbons have 2, 3 and 4 neighbours within 1.85 A (the app's sp, sp2 and sp3 count) before and
+# after, so you can see how far the structure moves under this potential. It is not how the model was made (below),
+# and a different potential will relax it differently. ReaxFF is slow: expect a few minutes per thousand atoms per
+# picosecond on one core.
+#
+# How the model was made (from the app's notes):
+# Coal is plant matter buried and slowly heated and squeezed for hundreds of millions of years; the longer and
+# hotter, the higher its rank and carbon content. Ugwumadu, Drabold and co-workers built models of three
+# Pennsylvania coals to match their measured composition, ¹³C NMR, infrared and XPS spectra, then relaxed them with
+# ReaxFF and density functional theory (VASP). This is KS-325 model M1 of Keystone 325, a low-volatile bituminous
+# coal: 284 atoms (C₁₅₉H₁₀₄N₂O₁₇S₂), H/C 0.65, O/C 0.107, in a periodic cell at 1.49 g/cm³. Reference: Ugwumadu,
+# Drabold, Smith, Trembly, Olson, Shereda and Al-Majali, Carbon 225, 119086 (2024),
+# doi:10.1016/j.carbon.2024.119086; model files from people.ohio.edu/drabold/coal_models.
+#
+# Run:     lmp -in in.coallvb
+# Needs:   ffield.reax.mattsson, which comes with LAMMPS (the Windows installer sets LAMMPS_POTENTIALS so it is found; otherwise copy it from the potentials folder of your LAMMPS)
+# Writes:  coallvb_after.data and coallvb_after.xyz; energies are in kcal/mol (per atom in the printed lines)
+
+units           real
+atom_style      charge
+boundary        p p p
+read_data       data.coallvb
+replicate       2 2 1
+pair_style      reaxff NULL
+pair_coeff      * * ffield.reax.mattsson C H O N S
+fix             qeq all qeq/reaxff 1 0.0 10.0 1.0e-6 reaxff
+neighbor        2.5 bin
+neigh_modify    every 1 delay 0 check yes
+group           carb type 1
+compute         cn carb coord/atom cutoff 1.85
+variable        sp  atom "type==1 && c_cn<=2"
+variable        sp2 atom "type==1 && c_cn==3"
+variable        sp3 atom "type==1 && c_cn>=4"
+compute         hyb carb reduce sum v_sp v_sp2 v_sp3
+thermo_style    custom step time temp pe press c_hyb[1] c_hyb[2] c_hyb[3]
+thermo_modify   norm no
+thermo          1000
+run             0
+print           "before: carbons with 2, 3, 4 neighbours $(c_hyb[1]:%.0f) $(c_hyb[2]:%.0f) $(c_hyb[3]:%.0f); energy $(pe/atoms:%.4f) per atom"
+min_style       cg
+minimize        1.0e-6 1.0e-8 200 2000
+reset_timestep  0
+velocity        all create 300.0 20261228 mom yes rot yes dist gaussian
+fix             md all nvt temp 300.0 300.0 25.0
+timestep        0.25
+run             20000
+print           "after: carbons with 2, 3, 4 neighbours $(c_hyb[1]:%.0f) $(c_hyb[2]:%.0f) $(c_hyb[3]:%.0f); energy $(pe/atoms:%.4f) per atom"
+write_data      coallvb_after.data nocoeff
+write_dump      all xyz coallvb_after.xyz modify element C H O N S

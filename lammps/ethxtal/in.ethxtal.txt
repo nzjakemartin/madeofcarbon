@@ -1,0 +1,25 @@
+# Carbon Explorer: Ethanol, Crystal
+# Monoclinic molecular crystal.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.ethxtal (36 atoms, positions as in the app)
+# and builds a 4 x 3 x 3 supercell (1,296 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# Positions from the 87 K X-ray structure of P.-G. Jönsson, Acta Cryst. B32, 232 (1976), COD 5910115. Hydrogen
+# positions moved out along their bonds to C–H 1.09 Å and O–H 0.97 Å.
+#
+# Run:     lmp -in in.ethxtal          (takes about a second)
+# Writes:  ethxtal_supercell.data (LAMMPS data file) and ethxtal_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.ethxtal
+replicate       4 3 3
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      ethxtal_supercell.data nocoeff
+write_dump      all xyz ethxtal_supercell.xyz modify element C H O
+print           "Built ethxtal: 1296 atoms in a 4 x 3 x 3 supercell"

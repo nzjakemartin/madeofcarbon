@@ -1,0 +1,59 @@
+# Carbon Explorer: Polyurethane hard segment, amorphous
+# Amorphous MDI–1,4-butanediol hard segment, 25 °C (built here); 3,528 atoms (C1440H1620O324N144); a = b = c = 33.4 Å.
+# Contents: 18 molecules.
+#
+# Builds the structure shown in Carbon Explorer (data.pu, 3,528 atoms, positions as in the app) with OpenFF Sage
+# parameters, then runs a short check: energy minimisation, then 100 ps at 300 K and 1 bar, so the force field sets
+# the density (the app's box is at the density in its notes g/cm3). It reports the energy and density before and
+# after, so you can see how the structure settles under Sage. The app used the same force field.
+#
+# Force field: OpenFF Sage 2.3.0 with charges from the OpenFF NAGL model openff-gnn-am1bcc-1.0.0 (a fast stand-in
+# for AM1-BCC), written out for LAMMPS by OpenFF Interchange 0.5.5. LAMMPS uses a hard 9 A cut-off where Sage
+# switches van der Waals off from 8 to 9 A, and PPPM for the long-range electrostatics; bonds to hydrogen are held
+# rigid with SHAKE.
+#
+# How the model was made (from the app's notes):
+# MDI–1,4-butanediol hard segment, the crystallisable block of many thermoplastic polyurethanes (Blackwell and
+# Nagarajan, Polymer 22, 202 (1981), doi:10.1016/0032-3861(81)90199-3, modelled its chain conformation). No crystal
+# structure of the polymer or of an MDI dicarbamate model compound was found in the Crystallography Open Database,
+# so an amorphous box was built. 18 OH-ended chains of four repeat units (C₈₀H₉₀N₈O₁₈, 1,451.6 g/mol), charges from
+# the openff-gnn-am1bcc-1.0.0 NAGL model (the direct AM1-BCC calculation on the 196-atom chain had not finished
+# after 17 minutes), packed with Packmol at 0.14 g/cm³ (the RDKit conformers were 56 to 67 Å long), then with OpenFF
+# Sage 2.3.0 in OpenMM (2 fs steps): 4 ps at 300 K, 30 ps at 500 K and 5,000 bar, 30 ps at 600 K and 1,000 bar, 40
+# ps at 600 K and 1 bar, cooled to 300 K over 80 ps, then 80 ps at 300 K and 1 bar. Density 1.16 g/cm³ (mean of the
+# last 50 ps). At the end, 35% of the 144 urethane N–H groups have a carbonyl oxygen within 2.5 Å at an N–H···O
+# angle above 120°.
+#
+# Run:     lmp -in in.pu          (about an hour on one core for this 10,000-atom box)
+# Writes:  pu_after.data and pu_after.xyz; the energy (and density) before and after are printed
+
+units           real
+atom_style      full
+boundary        p p p
+bond_style      harmonic
+angle_style     harmonic
+dihedral_style  fourier
+improper_style  cvff
+special_bonds   lj 0.0 0.0 0.5 coul 0.0 0.0 0.8333333333
+pair_style      lj/cut/coul/long 9.0 9.0
+pair_modify     mix arithmetic tail yes
+read_data       data.pu
+kspace_style    pppm 1.0e-5
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check yes
+variable        dens equal mass(all)/vol*1.66054      # g/cm3
+thermo_style    custom step time temp pe ebond eangle edihed evdwl ecoul elong press density
+thermo          1000
+run             0
+print           "before: energy $(pe:%.1f) kcal/mol; density ${dens} g/cm3"
+min_style       cg
+minimize        1.0e-6 1.0e-8 1000 10000
+reset_timestep  0
+fix             hbonds all shake 0.0001 20 0 b 2 4 10 12
+velocity        all create 300.0 4928459 mom yes rot yes dist gaussian
+timestep        2.0
+fix             md all npt temp 300.0 300.0 100.0 iso 1.0 1.0 1000.0
+run             50000
+print           "after: energy $(pe:%.1f) kcal/mol; density ${dens} g/cm3; temperature $(temp:%.1f) K"
+write_data      pu_after.data
+write_dump      all xyz pu_after.xyz modify element O C O C O N H H H H H

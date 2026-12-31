@@ -1,0 +1,59 @@
+# Carbon Explorer: Graphite, Needle coke (pre-graphitic carbon). Recreates the model shown in the app the way it was made: reads the
+# published snapshot screw_3500K_0.71ns, taken at 3500 K (Martin et al., Carbon 215, 118386, 2023; pregraph_3500K.data),
+# and removes its thermal displacements by energy minimisation with Marks's carbon EDIP through OpenKIM, the box held
+# at 40 A (2.0 g/cm3) as in the source model. data.pregraph is the minimised structure as shown.
+#
+# Needs LAMMPS with the KIM package (the Windows installer's LAMMPS has none: use a Linux, WSL or conda-forge
+# build, e.g. conda install -c conda-forge lammps kim-api openkim-models) and this OpenKIM model:
+#   kim-api-collections-management install user EDIP_LAMMPS_Marks_2000_C__MO_374144505645_000
+#
+# Run:     mpirun -np 4 lmp -in in.pregraph   (2.5 minutes on 4 cores for the app's run)
+# Check:   lmp -var scale 0.01 -in in.pregraph    (1% of the minimisation steps)
+# Writes:  pregraph_EDIP_min.data, pregraph_EDIP_min.xyz, pregraph_EDIP_min.dump and log.lammps
+
+variable        scale index 1.0          # 1 = the full minimisation
+print           "Needs LAMMPS with the KIM package and the EDIP model in the header; if LAMMPS stops at the kim command below, this build lacks one of them."
+kim             init EDIP_LAMMPS_Marks_2000_C__MO_374144505645_000 metal
+atom_style      atomic
+boundary        p p p
+read_data       pregraph_3500K.data
+kim             interactions C
+neighbor        1.0 bin
+neigh_modify    every 1 delay 0 check yes
+
+compute         cn all coord/atom cutoff 1.85
+variable        is4 atom c_cn==4
+variable        is3 atom c_cn==3
+variable        is2 atom c_cn==2
+variable        is1 atom c_cn<=1
+compute         n4 all reduce sum v_is4
+compute         n3 all reduce sum v_is3
+compute         n2 all reduce sum v_is2
+compute         n1 all reduce sum v_is1
+compute         mcn all reduce ave c_cn
+compute         dsp all displace/atom
+variable        d2 atom c_dsp[4]
+compute         dmax all reduce max v_d2
+compute         dave all reduce ave v_d2
+variable        sp3 equal c_n4/atoms
+variable        sp2 equal c_n3/atoms
+variable        sp1 equal c_n2/atoms
+variable        lo  equal c_n1/atoms
+variable        epa equal pe/atoms
+
+thermo_style    custom step pe v_epa fnorm fmax c_mcn v_sp3 v_sp2 v_sp1 v_lo c_dave c_dmax
+thermo_modify   flush yes format float %.6g
+run             0
+print           "BEFORE epa ${epa} fmax $(fmax) meanCN $(c_mcn) sp3 ${sp3} sp2 ${sp2} sp ${sp1} le1 ${lo}"
+
+min_style       cg
+min_modify      line quadratic
+thermo          500
+minimize        1.0e-12 1.0e-8 $(round(50000*v_scale)) $(round(500000*v_scale))
+min_style       fire
+minimize        0.0 1.0e-4 $(round(3000*v_scale)) $(round(30000*v_scale))
+run             0
+print           "AFTER epa ${epa} fmax $(fmax) fnorm $(fnorm) meanCN $(c_mcn) sp3 ${sp3} sp2 ${sp2} sp ${sp1} le1 ${lo} dave $(c_dave) dmax $(c_dmax)"
+write_data      pregraph_EDIP_min.data
+write_dump      all custom pregraph_EDIP_min.dump id x y z c_cn modify sort id
+write_dump      all xyz pregraph_EDIP_min.xyz modify sort id element C

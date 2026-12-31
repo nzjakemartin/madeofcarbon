@@ -1,0 +1,26 @@
+# Carbon Explorer: Sugar, Crystal
+# Table sugar, monoclinic molecular crystal.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.sucrose (90 atoms, positions as in the app)
+# and builds a 3 x 3 x 2 supercell (1,620 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# Positions from a 100 K X-ray structure with hydrogens refined by Hirshfeld atom refinement (Ziemniak et al.,
+# RSC Advances 2022, COD 7244614). The deposited coordinates are the mirror image of natural sucrose, so they
+# were inverted to the D form that matches PubChem. C–H set to 1.09 Å and O–H to 0.97 Å.
+#
+# Run:     lmp -in in.sucrose          (takes about a second)
+# Writes:  sucrose_supercell.data (LAMMPS data file) and sucrose_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.sucrose
+replicate       3 3 2
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      sucrose_supercell.data nocoeff
+write_dump      all xyz sucrose_supercell.xyz modify element C H O
+print           "Built sucrose: 1620 atoms in a 3 x 3 x 2 supercell"

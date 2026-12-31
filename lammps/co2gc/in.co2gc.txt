@@ -1,0 +1,56 @@
+# Carbon Explorer: CO2 refrigerant box, supercritical CO2 at 35 C and 90 bar, 662 kg/m3.
+
+#
+# Recreates the box shown in Carbon Explorer from scratch: places the molecules at random in a box 30% larger on each side
+# than the app's, squeezes it to the app's size over 20 ps,
+# and runs 100 ps of rigid TraPPE CO2 at 35 °C and fixed volume, as the app's OpenMM run did.
+#
+# TraPPE CO2 (Potoff and Siepmann, AIChE J. 47, 1676 (2001), doi:10.1002/aic.690470719): rigid linear O=C=O,
+# C-O 1.16 A; C eps/k 27.0 K, sigma 2.80 A, q +0.70 e; O eps/k 79.0 K, sigma 3.05 A, q -0.35 e; Lorentz-Berthelot mixing.
+# The app's box came from OpenMM (C as a massless site midway between the O atoms, 2 fs steps, Langevin thermostat).
+# Differences from the app: Packmol packing is replaced by random placement and a short squeeze, and the random seeds
+# differ, so this box matches the app statistically (density, structure), not atom for atom.
+#
+# Run:     lmp -in in.co2gc    (about 5 minutes on one core)
+# Check:   lmp -var scale 0.01 -in in.co2gc    (each stage at 1% length, the squeeze at 4 ps; a few minutes)
+# Writes:  co2gc_final.data, co2gc_final.xyz and log.lammps
+# Needs:   ff.co2gc and the mol.co2gc.* molecule files from the same folder
+
+variable        scale index 1.0           # run-length factor; 1 = the full protocol
+variable        seed  index 4928459
+units           real
+atom_style      full
+boundary        p p p
+bond_style      zero
+angle_style     zero
+pair_style      lj/cut/coul/long 12.0
+pair_modify     mix arithmetic tail yes
+special_bonds   lj/coul 0.0 0.0 0.0
+region          box block 0 45.9467 0 45.9467 0 45.9467
+create_box      2 box bond/types 1 angle/types 1 dihedral/types 0 improper/types 0 &
+                extra/bond/per/atom 4 extra/angle/per/atom 3 extra/dihedral/per/atom 3 extra/improper/per/atom 3 extra/special/per/atom 6
+include         ff.co2gc
+molecule        m1 mol.co2gc.1
+create_atoms    0 random 400 $(v_seed+1) NULL mol m1 $(v_seed+101) overlap 3.0 maxtry 500
+variable        nmol equal count(all)
+if "${nmol} != 1200" then "print 'Only $(count(all)) of 1200 atoms were placed; try another seed: lmp -var seed 12345 -in in.co2gc'" "quit 1"
+kspace_style    pppm 1.0e-5
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check yes
+variable        dens equal mass(all)/vol*1.66054      # g/cm3
+thermo_style    custom step time temp press pe density
+thermo          1000
+velocity        all create 308.15 ${seed} mom yes rot yes dist gaussian
+timestep        2.0
+timestep        1.0
+fix             md all rigid/nvt/small molecule temp 308.15 308.15 100.0
+fix             squeeze all deform 1 x final 0 35.3436 y final 0 35.3436 z final 0 35.3436 remap x
+# squeeze to the app's box over 20 ps (never under 4 ps)
+run             $(round(4000+16000*v_scale))
+unfix           squeeze
+timestep        2.0
+# 100 ps of rigid TraPPE CO2 at 35 °C and fixed volume
+run             $(round(50000*v_scale))
+print           "FINAL density ${dens} g/cm3, temperature $(temp:%.1f) K"
+write_data      co2gc_final.data
+write_dump      all xyz co2gc_final.xyz modify element C O

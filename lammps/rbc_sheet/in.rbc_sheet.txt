@@ -1,0 +1,43 @@
+# Carbon Explorer: RuBisCO, β-sheet
+# A four-stranded antiparallel β-sheet cut from spinach RuBisCO (PDB 8RUC), side chains cut back to Cβ; 299 atoms (C90H149O30N30); Fragment 24 Å across (atom centres); box 50 Å.
+#
+# Builds the structure shown in Carbon Explorer from data.rbc_sheet (299 atoms, positions as in the app) and
+# measures it: the radial distribution function to 8 A (all pairs and carbon-carbon, in rdf_rbc_sheet.txt); how many
+# carbons have 2, 3 and 4 neighbours within 1.85 A (the app's sp, sp2 and sp3 count); the radius of gyration. No
+# interatomic potential is set and nothing moves: no stock LAMMPS potential covers this structure well, so this is
+# the model as published or built, ready for a force field of your choice.
+#
+# How the model was made (from the app's notes):
+# PDB 8RUC, large chain A: the four-stranded sheet AA of the file's SHEET records, strands 132–139 (ALRLEDLR), 36–43
+# (ILAAFRVS), 97–103 (YICYVAY) and 83–89 (RCYHIEP), each antiparallel to its neighbours, with hydrogens as for the
+# helix. Measured here: 21 N–H···O=C hydrogen bonds between strands (H···O 1.82 to 2.43 Å, angle above 120°); median
+# nearest Cα–Cα distance between neighbouring strands 4.96 to 5.17 Å; the side chain (Cα→Cβ) flips side between
+# consecutive residues in 23 of 26 steps; strand 1 and strand 4 differ in direction by 62°; φ/ψ −118° ± 23° / 117° ±
+# 48° over the inner residues. Hydrogen bonds up to 2.5 Å are drawn. For the view, each side chain past Cβ is
+# removed and replaced by a hydrogen on Cβ along the old Cβ–Cγ direction (1.09 Å), giving 299 atoms; the
+# measurements above were made on the full sheet. The strands run vertically and the sheet is tilted to show its
+# pleat.
+#
+# Run:     lmp -in in.rbc_sheet          (takes a few seconds)
+# Writes:  rdf_rbc_sheet.txt and rbc_sheet.xyz; the counts are printed at the end
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.rbc_sheet
+pair_style      zero 8.5       # no interactions: only the neighbour list the measurements need
+pair_coeff      * *
+group           carb type 1
+compute         cn carb coord/atom cutoff 1.85
+variable        sp  atom "type==1 && c_cn<=2"
+variable        sp2 atom "type==1 && c_cn==3"
+variable        sp3 atom "type==1 && c_cn>=4"
+compute         hyb carb reduce sum v_sp v_sp2 v_sp3
+compute         r all rdf 200 * * 1 1 cutoff 8.0
+fix             r all ave/time 1 1 1 c_r[*] file rdf_rbc_sheet.txt mode vector
+compute         rg all gyration
+thermo_style    custom step atoms c_hyb[1] c_hyb[2] c_hyb[3] c_rg
+thermo_modify   norm no
+run             0
+print           "rbc_sheet: carbons with 2, 3, 4 neighbours: $(c_hyb[1]:%.0f) $(c_hyb[2]:%.0f) $(c_hyb[3]:%.0f); radius of gyration $(c_rg:%.2f) A"
+write_dump      all xyz rbc_sheet.xyz modify element C H O N

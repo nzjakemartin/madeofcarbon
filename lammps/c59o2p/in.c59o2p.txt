@@ -1,0 +1,55 @@
+# Carbon Explorer: Fullerenes, C₅₉O²⁺, oxygen in the cage
+# Oxafullerene dication, B3LYP/4-31G (ORCA, unpublished); 60 atoms (C59O); Cage 7.0 to 7.2 Å across (atom centres); box 32 Å.
+#
+# Builds the structure shown in Carbon Explorer (data.c59o2p, 60 atoms, positions as in the app), then runs a short
+# check with a stock LAMMPS potential, the ReaxFF C/H/O parameters of Chenoweth, van Duin and Goddard, J. Phys.
+# Chem. A 112, 1040 (2008), file ffield.reax.cho: energy minimisation, then 5 ps at 300 K. It reports the energy and
+# how many carbons have 2, 3 and 4 neighbours within 1.85 A (the app's sp, sp2 and sp3 count) before and after, so
+# you can see how far the structure moves under this potential. It is not how the model was made (below), and a
+# different potential will relax it differently. ReaxFF is slow: expect a few minutes per thousand atoms per
+# picosecond on one core.
+#
+# How the model was made (from the app's notes):
+# C₆₀ with one carbon swapped for an oxygen, which bonds to three carbons in the cage wall, like the graphitic
+# (substitutional) oxygen in graphene. It is the n = 60 member of the Cₙ₋₁O ions seen in the mass spectra of heated
+# fullerene soot by Martin and co-workers, who put them down to oxygen entering the cage as carbon leaves as CO
+# (Martin, McIntosh, Arul, Oosterbeek, Kraft and Söhnel, Carbon 125, 132 (2017), doi:10.1016/j.carbon.2017.09.045).
+# With two electrons removed the cage stays closed, in unpublished B3LYP/4-31G calculations run in ORCA, with
+# frequencies confirming each structure is a minimum and in GFN2-xTB alike; the singly charged ion is closed too.
+# The geometry shown is the B3LYP one, with the oxygen 1.45, 1.54 and 1.54 Å from its three carbons. The neutral
+# molecule prefers to open (see C₅₉O, open cage).
+#
+# Run:     lmp -in in.c59o2p
+# Needs:   ffield.reax.cho, which comes with LAMMPS (the Windows installer sets LAMMPS_POTENTIALS so it is found; otherwise copy it from the potentials folder of your LAMMPS)
+# Writes:  c59o2p_after.data and c59o2p_after.xyz; energies are in kcal/mol (per atom in the printed lines)
+
+units           real
+atom_style      charge
+boundary        p p p
+read_data       data.c59o2p
+pair_style      reaxff NULL
+pair_coeff      * * ffield.reax.cho C O
+fix             qeq all qeq/reaxff 1 0.0 10.0 1.0e-6 reaxff
+neighbor        2.5 bin
+neigh_modify    every 1 delay 0 check yes
+group           carb type 1
+compute         cn carb coord/atom cutoff 1.85
+variable        sp  atom "type==1 && c_cn<=2"
+variable        sp2 atom "type==1 && c_cn==3"
+variable        sp3 atom "type==1 && c_cn>=4"
+compute         hyb carb reduce sum v_sp v_sp2 v_sp3
+thermo_style    custom step time temp pe press c_hyb[1] c_hyb[2] c_hyb[3]
+thermo_modify   norm no
+thermo          1000
+run             0
+print           "before: carbons with 2, 3, 4 neighbours $(c_hyb[1]:%.0f) $(c_hyb[2]:%.0f) $(c_hyb[3]:%.0f); energy $(pe/atoms:%.4f) per atom"
+min_style       cg
+minimize        1.0e-6 1.0e-8 200 2000
+reset_timestep  0
+velocity        all create 300.0 20261228 mom yes rot yes dist gaussian
+fix             md all nvt temp 300.0 300.0 25.0
+timestep        0.25
+run             20000
+print           "after: carbons with 2, 3, 4 neighbours $(c_hyb[1]:%.0f) $(c_hyb[2]:%.0f) $(c_hyb[3]:%.0f); energy $(pe/atoms:%.4f) per atom"
+write_data      c59o2p_after.data nocoeff
+write_dump      all xyz c59o2p_after.xyz modify element C O

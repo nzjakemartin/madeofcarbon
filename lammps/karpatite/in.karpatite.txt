@@ -1,0 +1,29 @@
+# Carbon Explorer: Coronene, Karpatite (coronene)
+# Natural coronene mineral, monoclinic molecular crystal; 72 atoms (C48H24); a = 16.094, b = 4.690, c = 10.049 Å, β = 110.79°.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.karpatite (72 atoms, positions as in the app)
+# and builds a 2 x 5 x 2 supercell (1,440 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was made (from the app's notes):
+# Coronene, C₂₄H₁₂, is seven benzene rings fused into a hexagon: a tiny flake of graphene edged with hydrogen. It
+# forms in flames and soot, and in space is a model for the polycyclic aromatic molecules thought to give off
+# infrared bands. It also occurs on Earth as a rare mineral, karpatite. This is the crystal of natural karpatite
+# from the Picacho Peak area of California, from X-ray diffraction by Echigo, Kimata and Maruoka (American
+# Mineralogist 92, 1262 (2007), doi:10.2138/am.2007.2509; COD 9010291), with C–H set to 1.09 Å. The flat molecules
+# stack in tilted columns, in a herringbone pattern.
+#
+# Run:     lmp -in in.karpatite          (takes about a second)
+# Writes:  karpatite_supercell.data (LAMMPS data file) and karpatite_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.karpatite
+replicate       2 5 2
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      karpatite_supercell.data nocoeff
+write_dump      all xyz karpatite_supercell.xyz modify element C H
+print           "Built karpatite: 1440 atoms in a 2 x 5 x 2 supercell"

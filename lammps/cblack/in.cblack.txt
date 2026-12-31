@@ -1,0 +1,43 @@
+# Carbon Explorer: Soot/ink, Carbon black aggregate
+# The 14-primary soot aggregate on its own; 918,525 atoms (683,292 C, 235,233 H); box 200 nm.
+#
+# Builds the structure shown in Carbon Explorer from data.cblack (918,525 atoms, positions as in the app) and
+# measures it: how many carbons have 2, 3 and 4 neighbours within 1.85 A (the app's sp, sp2 and sp3 count); the
+# radius of gyration. No interatomic potential is set and nothing moves: AIREBO would cover these atoms, but at this
+# size a run is a job for a cluster; the Primary particle download runs an AIREBO check on one primary.
+#
+# How the model was made (from the app's notes):
+# This is the aggregate of the Soot (candle flame) form, the same atoms as data.soot in that download, moved into
+# the app's 200 nm box. Each primary is a core-shell sphere of cross-linked PAH molecules (Pascazio et al. 2020); 14
+# of them are fused into a chain. Carbon black is soot made on purpose: oil or gas is burned with too little air and
+# the smoke is collected as a fine black powder. Most of it goes into tyres and other rubber, which it strengthens
+# and turns black, and it is the black pigment of printing inks, toner, paint and plastics. Like soot, it is made of
+# primary spheres fused into branched chains. This view is the aggregate from the flame view on its own: 14 primary
+# spheres, each 11 nm across, fused into a chain about 70 nm long (918,525 atoms, about one hydrogen for every three
+# carbons). It was built for Carbon Explorer from rotated copies of the primary particle (the next view), joined by
+# ballistic cluster–cluster aggregation with centres 0.85 diameters apart, and matched in shape to aggregates imaged
+# 20 mm up a heptane diffusion flame (Botero, Chen, González-Calera and co-workers, Carbon 96, 459–473 (2016),
+# doi:10.1016/j.carbon.2015.09.077). Where spheres overlap, atoms were trimmed but not relaxed. It is young flame
+# soot: industrial carbon black is nearly pure carbon, with more graphitic primaries and much less hydrogen.
+#
+# Run:     lmp -in in.cblack          (about a minute: the file is large)
+# Writes:  cblack.xyz; the counts are printed at the end
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.cblack
+pair_style      zero 2.0       # no interactions: only the neighbour list the measurements need
+pair_coeff      * *
+group           carb type 1
+compute         cn carb coord/atom cutoff 1.85
+variable        sp  atom "type==1 && c_cn<=2"
+variable        sp2 atom "type==1 && c_cn==3"
+variable        sp3 atom "type==1 && c_cn>=4"
+compute         hyb carb reduce sum v_sp v_sp2 v_sp3
+compute         rg all gyration
+thermo_style    custom step atoms c_hyb[1] c_hyb[2] c_hyb[3] c_rg
+thermo_modify   norm no
+run             0
+print           "cblack: carbons with 2, 3, 4 neighbours: $(c_hyb[1]:%.0f) $(c_hyb[2]:%.0f) $(c_hyb[3]:%.0f); radius of gyration $(c_rg:%.2f) A"
+write_dump      all xyz cblack.xyz modify element C H

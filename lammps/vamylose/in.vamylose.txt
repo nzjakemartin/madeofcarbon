@@ -1,0 +1,30 @@
+# Carbon Explorer: Starch, V-amylose (starch)
+# 7-fold amylose helices, orthorhombic crystal; 588 atoms (C168H280O140); a = 28.29, b = 29.30, c = 8.01 Å.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.vamylose (588 atoms, positions as in the app)
+# and builds a 1 x 1 x 3 supercell (1,764 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was made (from the app's notes):
+# Starch is chains of glucose. Its straight-chain part, amylose, can coil into a single hollow helix, the V form,
+# which wraps round small molecules: lipids in cooked food, iodine in the blue starch test, or alcohols. This is the
+# crystal of 7-fold V-amylose grown with 2-propanol, by Nishiyama, Mazeau, Morin and co-workers (Macromolecules 43,
+# 8628 (2010), doi:10.1021/ma101794w; COD 1502777). The deposited file holds the amylose only, so the 2-propanol and
+# water are left out and the channels look empty. C–H is set to 1.09 Å, and the hydroxyl hydrogens, not in the file,
+# were placed for this view to make hydrogen bonds (dashed lines). Starch granules in plants hold the A and B forms,
+# made of double helices, which are not shown here.
+#
+# Run:     lmp -in in.vamylose          (takes about a second)
+# Writes:  vamylose_supercell.data (LAMMPS data file) and vamylose_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.vamylose
+replicate       1 1 3
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      vamylose_supercell.data nocoeff
+write_dump      all xyz vamylose_supercell.xyz modify element C H O
+print           "Built vamylose: 1764 atoms in a 1 x 1 x 3 supercell"

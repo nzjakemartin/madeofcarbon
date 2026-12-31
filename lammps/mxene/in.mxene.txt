@@ -1,0 +1,31 @@
+# Carbon Explorer: Carbides, MXene
+# Two-dimensional titanium carbide, Ti₃C₂Tₓ; 128 atoms (C32H16O32Ti48); a = b = 12.24 Å (4 × 3.060 Å), γ = 120°; sheets 29.9 Å apart.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.mxene (128 atoms, positions as in the app)
+# and builds a 2 x 2 x 1 supercell (512 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was made (from the app's notes):
+# MXenes are sheets of metal carbide a few atoms thick. Ti₃C₂Tₓ, the most studied, is made by etching the aluminium
+# out of the layered carbide Ti₃AlC₂ with acid: three layers of titanium with carbon between them, and the surfaces
+# covered (Tₓ) by O, OH and F from the etchant. Its sheets conduct electricity like a metal and pack into films for
+# batteries, supercapacitors and electromagnetic shielding. Here each face carries O and OH half and half
+# (Ti₄₈C₃₂O₃₂H₁₆); fluorine is left out. The structure is one snapshot from the density functional theory training
+# set of Berger, Lv and Komsa (J. Mater. Chem. C 11, 1311 (2023), doi:10.1039/d2tc04374b; Materials Cloud record
+# e1dwv-nvh07, CC BY 4.0), so the atoms are slightly displaced, as at room temperature. The sheets repeat 30 Å
+# apart; in real films they are about 10 Å apart with water between them.
+#
+# Run:     lmp -in in.mxene          (takes about a second)
+# Writes:  mxene_supercell.data (LAMMPS data file) and mxene_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.mxene
+replicate       2 2 1
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      mxene_supercell.data nocoeff
+write_dump      all xyz mxene_supercell.xyz modify element C H O Ti
+print           "Built mxene: 512 atoms in a 2 x 2 x 1 supercell"

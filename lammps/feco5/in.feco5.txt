@@ -1,0 +1,25 @@
+# Carbon Explorer: Monoxide, Fe(CO)₅
+# Metal carbonyl, monoclinic molecular crystal.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.feco5 (44 atoms, positions as in the app)
+# and builds a 2 x 3 x 3 supercell (792 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# Positions from the X-ray structure of Donohue and Caron, Acta Cryst. 17, 663 (1964), COD 2310564: four
+# molecules per cell, 1.85 g/cm³.
+#
+# Run:     lmp -in in.feco5          (takes about a second)
+# Writes:  feco5_supercell.data (LAMMPS data file) and feco5_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.feco5
+replicate       2 3 3
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      feco5_supercell.data nocoeff
+write_dump      all xyz feco5_supercell.xyz modify element C O Fe
+print           "Built feco5: 792 atoms in a 2 x 3 x 3 supercell"

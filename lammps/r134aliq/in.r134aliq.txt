@@ -1,0 +1,64 @@
+# Carbon Explorer: HFC-134a condenser liquid at 40 °C.
+# Contents: 300 x FCC(F)(F)F; 2400 atoms in a 35.39 A cube.
+#
+# Recreates the box shown in Carbon Explorer from scratch: places the molecules at random in a box 30% larger on each side
+# than the app's, removes overlaps by energy minimisation, squeezes it to the app's size over 20 ps,
+# and runs 100 ps at 40 °C and fixed volume, as the app's OpenMM run did.
+#
+# Force field: OpenFF Sage 2.2.1 with AM1-BCC charges (TIP3P water and Sage ions where present), written out
+# for LAMMPS by OpenFF Interchange from the app's OpenMM run (100 ps at fixed volume).
+# Differences from the OpenMM run: LAMMPS uses a hard 9 A cut-off where Sage switches van der Waals off from
+# 8 to 9 A, PPPM in place of PME, and a Nose-Hoover thermostat in place of Langevin; so this reproduces the
+# box statistically, not atom for atom. Bonds to hydrogen (and water) are held rigid with SHAKE, as in the OpenMM run.
+# Check of the exported force field on the app's final frame: bond, angle, torsion and electrostatic energies agree with OpenMM within 0.2%
+# (electrostatics 89.6 here, 89.6 kcal/mol in OpenMM); van der Waals differs by 11%
+# (-839.9 against -756.3 kcal/mol) because of the cut-off treatment above. 1 ps test run: 312.7 K.
+# Differences from the app: Packmol packing is replaced by random placement and a short squeeze, and the random seeds
+# differ, so this box matches the app statistically (density, structure), not atom for atom.
+#
+# Run:     lmp -in in.r134aliq    (about 5 minutes on one core)
+# Check:   lmp -var scale 0.01 -in in.r134aliq    (each stage at 1% length, the squeeze at 4 ps; a few minutes)
+# Writes:  r134aliq_final.data, r134aliq_final.xyz and log.lammps
+# Needs:   ff.r134aliq and the mol.r134aliq.* molecule files from the same folder
+
+variable        scale index 1.0           # run-length factor; 1 = the full protocol
+variable        seed  index 4928459
+units           real
+atom_style      full
+boundary        p p p
+bond_style harmonic
+angle_style harmonic
+dihedral_style fourier
+special_bonds lj 0.0 0.0 0.5 coul 0.0 0.0 0.8333333333 
+pair_style lj/cut/coul/long 9.0 9.0
+pair_modify mix arithmetic tail yes
+region          box block 0 46.0069 0 46.0069 0 46.0069
+create_box      3 box bond/types 3 angle/types 2 dihedral/types 4 improper/types 0 &
+                extra/bond/per/atom 6 extra/angle/per/atom 11 extra/dihedral/per/atom 20 extra/improper/per/atom 3 extra/special/per/atom 11
+include         ff.r134aliq
+molecule        m1 mol.r134aliq.1
+create_atoms    0 random 300 $(v_seed+1) NULL mol m1 $(v_seed+101) overlap 2.0 maxtry 500
+variable        nmol equal count(all)
+if "${nmol} != 2400" then "print 'Only $(count(all)) of 2400 atoms were placed; try another seed: lmp -var seed 12345 -in in.r134aliq'" "quit 1"
+kspace_style    pppm 1.0e-5
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check yes
+variable        dens equal mass(all)/vol*1.66054      # g/cm3
+thermo_style    custom step time temp press pe density
+thermo          1000
+# remove overlaps from the random start
+minimize        1.0e-4 1.0e-6 1000 10000
+reset_timestep  0
+fix             hbonds all shake 0.0001 20 0 b 3
+velocity        all create 313.15 ${seed} mom yes rot yes dist gaussian
+timestep        2.0
+fix             md all nvt temp 313.15 313.15 100.0
+fix             squeeze all deform 1 x final 0 35.3899 y final 0 35.3899 z final 0 35.3899 remap x
+# squeeze to the app's box over 20 ps (never under 4 ps)
+run             $(round(2000+8000*v_scale))
+unfix           squeeze
+# 100 ps at 40 °C and fixed volume
+run             $(round(50000*v_scale))
+print           "FINAL density ${dens} g/cm3, temperature $(temp:%.1f) K"
+write_data      r134aliq_final.data
+write_dump      all xyz r134aliq_final.xyz modify element F C H

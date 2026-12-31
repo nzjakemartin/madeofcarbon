@@ -1,0 +1,25 @@
+# Carbon Explorer: Benzene, Crystal
+# Orthorhombic molecular crystal, herringbone.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.benzene (48 atoms, positions as in the app)
+# and builds a 3 x 3 x 3 supercell (1,296 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# Positions from Katrusiak, Podsiadło and Budzianowski (2010, COD 4501702), an X-ray structure at 0.15 GPa and
+# 295 K. C–H set to the 1.086 Å measured by neutron diffraction of solid benzene (Jeffrey et al. 1987).
+#
+# Run:     lmp -in in.benzene          (takes about a second)
+# Writes:  benzene_supercell.data (LAMMPS data file) and benzene_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.benzene
+replicate       3 3 3
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      benzene_supercell.data nocoeff
+write_dump      all xyz benzene_supercell.xyz modify element C H
+print           "Built benzene: 1296 atoms in a 3 x 3 x 3 supercell"

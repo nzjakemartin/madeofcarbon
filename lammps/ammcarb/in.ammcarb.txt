@@ -1,0 +1,29 @@
+# Carbon Explorer: Ammonium carbamate (β) crystal
+# β-ammonium carbamate, orthorhombic ionic crystal; 88 atoms (C8H48O16N16); a = 10.1428, b = 9.1579, c = 7.4485 Å.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.ammcarb (88 atoms, positions as in the app)
+# and builds a 2 x 3 x 3 supercell (1,584 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was made (from the app's notes):
+# β-ammonium carbamate, Ibam, Z = 8, from the X-ray structure of Kuhn, Ströbele and Meyer (Z. Anorg. Allg. Chem.
+# 633, 653 (2007), doi:10.1002/zaac.200600392; COD 1528657). The CIF's N–H distances (0.83 to 0.89 Å) were
+# lengthened to 1.01 Å along the same directions; N–H···O hydrogen bonds are then 1.85 to 2.01 Å. In the carbamate,
+# C–O is 1.29 and 1.32 Å and C–N 1.29 Å. The α polymorph (Pbca) is the other known form; Howard, Wood, Knight and
+# Fortes (Acta Cryst. B 78, 459 (2022), doi:10.1107/S2052520622002645) calculated the enthalpy difference between
+# the two as 0.399 kJ/mol. Density from the cell: 1.50 g/cm³.
+#
+# Run:     lmp -in in.ammcarb          (takes about a second)
+# Writes:  ammcarb_supercell.data (LAMMPS data file) and ammcarb_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.ammcarb
+replicate       2 3 3
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      ammcarb_supercell.data nocoeff
+write_dump      all xyz ammcarb_supercell.xyz modify element C H O N
+print           "Built ammcarb: 1584 atoms in a 2 x 3 x 3 supercell"

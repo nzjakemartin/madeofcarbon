@@ -1,0 +1,26 @@
+# Carbon Explorer: Graphite, Rhombohedral
+# Rhombohedral, ABC stacked sp² layers.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.rgraphite (6 atoms, positions as in the app)
+# and builds a 6 x 6 x 2 supercell (432 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# An ideal ABC-stacked crystal, R-3m, a = 2.464 Å and c = 10.06 Å on hexagonal axes. Source not recorded in the
+# app.
+#
+# Run:     lmp -in in.rgraphite          (takes about a second)
+# Writes:  rgraphite_supercell.data (LAMMPS data file) and rgraphite_supercell.xyz (opens in OVITO, VMD or Jmol)
+# LAMMPS warns that the triclinic skew is large: that is the shape of this cell and does no harm here.
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.rgraphite
+replicate       6 6 2
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      rgraphite_supercell.data nocoeff
+write_dump      all xyz rgraphite_supercell.xyz modify element C
+print           "Built rgraphite: 432 atoms in a 6 x 6 x 2 supercell"

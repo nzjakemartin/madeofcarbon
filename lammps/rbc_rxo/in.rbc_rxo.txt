@@ -1,0 +1,39 @@
+# Carbon Explorer: RuBisCO, active site, CO₂ on lysine 201
+# Active site of spinach RuBisCO (PDB 1RXO); 1,142 atoms (C337H563O137N97S5P2Ca); Cluster 32 Å across; box 64 Å.
+#
+# Builds the structure shown in Carbon Explorer from data.rbc_rxo (1,142 atoms, positions as in the app) and
+# measures it: the radial distribution function to 8 A (all pairs and carbon-carbon, in rdf_rbc_rxo.txt); how many
+# carbons have 2, 3 and 4 neighbours within 1.85 A (the app's sp, sp2 and sp3 count); the radius of gyration. No
+# interatomic potential is set and nothing moves: no stock LAMMPS potential covers this structure well, so this is
+# the model as published or built, ready for a force field of your choice.
+#
+# How the model was made (from the app's notes):
+# PDB 1RXO, activated spinach RuBisCO with RuBP and Ca²⁺, 2.2 Å (Taylor and Andersson 1997,
+# doi:10.1006/jmbi.1996.0738). Calcium replaces the magnesium activator so that the substrate is trapped without
+# reacting. The site in chain L, with the partner large chain from the second assembly operator: 71 residues and
+# ligands, 30 waters, 1,142 atoms. Hydrogens as for step 1; lysine 201 as KCX with one N–H. Superposed on 8RUC by
+# 164 Cα atoms (RMSD 1.78 Å; the larger value reflects loops that move as the site closes).
+#
+# Run:     lmp -in in.rbc_rxo          (takes a few seconds)
+# Writes:  rdf_rbc_rxo.txt and rbc_rxo.xyz; the counts are printed at the end
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.rbc_rxo
+pair_style      zero 8.5       # no interactions: only the neighbour list the measurements need
+pair_coeff      * *
+group           carb type 1
+compute         cn carb coord/atom cutoff 1.85
+variable        sp  atom "type==1 && c_cn<=2"
+variable        sp2 atom "type==1 && c_cn==3"
+variable        sp3 atom "type==1 && c_cn>=4"
+compute         hyb carb reduce sum v_sp v_sp2 v_sp3
+compute         r all rdf 200 * * 1 1 cutoff 8.0
+fix             r all ave/time 1 1 1 c_r[*] file rdf_rbc_rxo.txt mode vector
+compute         rg all gyration
+thermo_style    custom step atoms c_hyb[1] c_hyb[2] c_hyb[3] c_rg
+thermo_modify   norm no
+run             0
+print           "rbc_rxo: carbons with 2, 3, 4 neighbours: $(c_hyb[1]:%.0f) $(c_hyb[2]:%.0f) $(c_hyb[3]:%.0f); radius of gyration $(c_rg:%.2f) A"
+write_dump      all xyz rbc_rxo.xyz modify element C H O N S P Ca

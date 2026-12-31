@@ -1,0 +1,25 @@
+# Carbon Explorer: Acetic acid, Crystal (glacial)
+# Orthorhombic molecular crystal, hydrogen-bonded chains.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.acxtal (32 atoms, positions as in the app)
+# and builds a 2 x 6 x 4 supercell (1,536 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# Positions from the 40 K X-ray structure of Boese, Bläser, Latz and Bäumen, Acta Cryst. C55 (1999), COD
+# 2008187. C–H set to 1.09 Å and O–H to 0.97 Å.
+#
+# Run:     lmp -in in.acxtal          (takes about a second)
+# Writes:  acxtal_supercell.data (LAMMPS data file) and acxtal_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.acxtal
+replicate       2 6 4
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      acxtal_supercell.data nocoeff
+write_dump      all xyz acxtal_supercell.xyz modify element C H O
+print           "Built acxtal: 1536 atoms in a 2 x 6 x 4 supercell"

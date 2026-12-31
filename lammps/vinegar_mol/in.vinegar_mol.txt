@@ -1,0 +1,50 @@
+# Carbon Explorer: Acetic acid molecule
+# One molecule, taken from the glacial acetic acid crystal model; 8 atoms (C2H4O2); Molecule 3.7 Å across (atom centres); box 20 Å.
+# Contents: 1 x CC(=O)O.
+#
+# Builds the structure shown in Carbon Explorer (data.vinegar_mol, 8 atoms, positions as in the app) with OpenFF
+# Sage parameters, then runs a short check: energy minimisation, then 20 ps at 300 K (the molecule alone in its
+# box). It reports the energy before and after, so you can see how the structure settles under Sage. It is not how
+# the model was made (below).
+#
+# Force field: OpenFF Sage 2.3.0 with AM1-BCC charges, written out for LAMMPS by OpenFF Interchange 0.5.5. LAMMPS
+# uses a hard 9 A cut-off where Sage switches van der Waals off from 8 to 9 A, and PPPM for the long-range
+# electrostatics; bonds to hydrogen are held rigid with SHAKE.
+#
+# How the model was made (from the app's notes):
+# One acetic acid molecule on its own, taken whole from the glacial acetic acid crystal model and set in an empty
+# box.
+#
+# Run:     lmp -in in.vinegar_mol          (a minute or two)
+# Writes:  vinegar_mol_after.data and vinegar_mol_after.xyz; the energy (and density) before and after are printed
+
+units           real
+atom_style      full
+boundary        p p p
+bond_style      harmonic
+angle_style     harmonic
+dihedral_style  fourier
+improper_style  cvff
+special_bonds   lj 0.0 0.0 0.5 coul 0.0 0.0 0.8333333333
+pair_style      lj/cut/coul/long 9.0 9.0
+pair_modify     mix arithmetic
+read_data       data.vinegar_mol
+kspace_style    pppm 1.0e-5
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check yes
+variable        dens equal mass(all)/vol*1.66054      # g/cm3
+thermo_style    custom step time temp pe ebond eangle edihed evdwl ecoul elong press
+thermo          1000
+run             0
+print           "before: energy $(pe:%.1f) kcal/mol"
+min_style       cg
+minimize        1.0e-6 1.0e-8 1000 10000
+reset_timestep  0
+fix             hbonds all shake 0.0001 20 0 b 1 5
+velocity        all create 300.0 4928459 mom yes rot yes dist gaussian
+timestep        2.0
+fix             md all nvt temp 300.0 300.0 100.0
+run             10000
+print           "after: energy $(pe:%.1f) kcal/mol; temperature $(temp:%.1f) K"
+write_data      vinegar_mol_after.data
+write_dump      all xyz vinegar_mol_after.xyz modify element O H O C C H

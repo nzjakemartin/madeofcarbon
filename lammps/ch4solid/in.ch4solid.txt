@@ -1,0 +1,26 @@
+# Carbon Explorer: Methane, Solid
+# Face-centred cubic molecular crystal (phase I).
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.ch4solid (20 atoms, positions as in the app)
+# and builds a 4 x 4 x 4 supercell (1,280 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# The face-centred cubic cell, a = 5.89 Å, from Kitaigorodskii’s Organic Crystal Chemistry (1955) as entered in
+# COD 5900000, which gives carbon positions only. Each molecule drawn as an ideal CH₄ (C–H 1.09 Å) in one
+# orientation.
+#
+# Run:     lmp -in in.ch4solid          (takes about a second)
+# Writes:  ch4solid_supercell.data (LAMMPS data file) and ch4solid_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.ch4solid
+replicate       4 4 4
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      ch4solid_supercell.data nocoeff
+write_dump      all xyz ch4solid_supercell.xyz modify element C H
+print           "Built ch4solid: 1280 atoms in a 4 x 4 x 4 supercell"

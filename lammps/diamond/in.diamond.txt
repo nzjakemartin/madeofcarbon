@@ -1,0 +1,25 @@
+# Carbon Explorer: Diamond, Cubic
+# Diamond cubic, sp³.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.diamond (8 atoms, positions as in the app)
+# and builds a 6 x 6 x 6 supercell (1,728 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# An ideal crystal generated from space group Fd-3m with a = 3.567 Å. The app does not record which file or
+# paper the cell came from.
+#
+# Run:     lmp -in in.diamond          (takes about a second)
+# Writes:  diamond_supercell.data (LAMMPS data file) and diamond_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.diamond
+replicate       6 6 6
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      diamond_supercell.data nocoeff
+write_dump      all xyz diamond_supercell.xyz modify element C
+print           "Built diamond: 1728 atoms in a 6 x 6 x 6 supercell"

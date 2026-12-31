@@ -1,0 +1,24 @@
+# Carbon Explorer: Bicarbonate, Sodium bicarbonate
+# Monoclinic carbonate (nahcolite).
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.nahco3 (24 atoms, positions as in the app)
+# and builds a 3 x 3 x 6 supercell (1,296 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# All atoms, hydrogen included, from the single-crystal refinement of Fleet and Liu (2009).
+#
+# Run:     lmp -in in.nahco3          (takes about a second)
+# Writes:  nahco3_supercell.data (LAMMPS data file) and nahco3_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.nahco3
+replicate       3 3 6
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      nahco3_supercell.data nocoeff
+write_dump      all xyz nahco3_supercell.xyz modify element C H O Na
+print           "Built nahco3: 1296 atoms in a 3 x 3 x 6 supercell"

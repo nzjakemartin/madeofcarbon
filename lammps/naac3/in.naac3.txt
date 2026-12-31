@@ -1,0 +1,26 @@
+# Carbon Explorer: Acetic acid, Sodium acetate, trihydrate
+# Monoclinic salt hydrate.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.naac3 (136 atoms, positions as in the app)
+# and builds a 2 x 2 x 2 supercell (1,088 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# Positions from the 23 °C X-ray redetermination by Wei and Ward, Acta Cryst. B33, 522 (1977); first solved by
+# Cameron, Mannan and Rahman (1976). Hydrogen positions moved out to C–H 1.09 Å and O–H 0.97 Å. 8 formula units
+# per cell, 136 atoms.
+#
+# Run:     lmp -in in.naac3          (takes about a second)
+# Writes:  naac3_supercell.data (LAMMPS data file) and naac3_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.naac3
+replicate       2 2 2
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      naac3_supercell.data nocoeff
+write_dump      all xyz naac3_supercell.xyz modify element C H O Na
+print           "Built naac3: 1088 atoms in a 2 x 2 x 2 supercell"

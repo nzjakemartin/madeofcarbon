@@ -1,0 +1,57 @@
+# Carbon Explorer: Amorphous carbon film, 1 eV
+# Film grown by simulated deposition at 1 eV (Caro et al. 2020); 10,878 atoms (C10878); 38.2 × 37.8 Å across; slab 75 Å thick in a 87.9 Å cell.
+#
+# Builds the structure shown in Carbon Explorer (data.caro1, 10,878 atoms, positions as in the app), then runs a
+# short check with a stock LAMMPS potential, the AIREBO of Stuart, Tutein and Harrison, J. Chem. Phys. 112, 6472
+# (2000), file CH.airebo: energy minimisation, then 10 ps at 300 K. It reports the energy and how many carbons have
+# 2, 3 and 4 neighbours within 1.85 A (the app's sp, sp2 and sp3 count) before and after, so you can see how far the
+# structure moves under this potential. It is not how the model was made (below), and a different potential will
+# relax it differently.
+#
+# How the model was made (from the app's notes):
+# An amorphous carbon film grown atom by atom in a computer. Caro, Csányi, Laurila and Deringer fired carbon atoms
+# one at a time at a surface, all with the same energy, with the atoms moved by the Gaussian approximation potential
+# for amorphous carbon of Deringer and Csányi (Phys. Rev. B 95, 094203 (2017), doi:10.1103/PhysRevB.95.094203), and
+# grew films at energies from 1 to 100 eV (Phys. Rev. B 102, 174201 (2020), doi:10.1103/PhysRevB.102.174201),
+# extending their earlier ta-C work (Phys. Rev. Lett. 120, 166101 (2018), doi:10.1103/PhysRevLett.120.166101). This
+# is their film grown at 1 eV, from their published structures (Zenodo, doi:10.5281/zenodo.3778153, CC BY 4.0):
+# 10,878 atoms in a slab 38.2 × 37.8 Å across, periodic sideways, with a vacuum gap above the surface. The lower
+# part of the slab is the substrate the atoms landed on; both faces are free surfaces. Measured here in a 12 Å layer
+# starting 8 Å below the top surface, the film has a density of 1.67 g/cm³ and is 4% four-bonded (sp³), 89%
+# three-bonded (sp²) and 6% two-bonded (sp) carbon, counting neighbours within 1.9 Å. At 1 eV the atoms stick close
+# to where they land, so the film grows open and sp²-rich, with some sp chains, like sputtered amorphous carbon. It
+# opens in box view; leave box view to fly down onto the surface.
+#
+# Run:     lmp -in in.caro1
+# Needs:   CH.airebo, which comes with LAMMPS (the Windows installer sets LAMMPS_POTENTIALS so it is found; otherwise copy it from the potentials folder of your LAMMPS)
+# Writes:  caro1_after.data and caro1_after.xyz; energies are in eV (per atom in the printed lines)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.caro1
+pair_style      airebo 3.0 1 1
+pair_coeff      * * CH.airebo C
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check yes
+group           carb type 1
+compute         cn carb coord/atom cutoff 1.85
+variable        sp  atom "type==1 && c_cn<=2"
+variable        sp2 atom "type==1 && c_cn==3"
+variable        sp3 atom "type==1 && c_cn>=4"
+compute         hyb carb reduce sum v_sp v_sp2 v_sp3
+thermo_style    custom step time temp pe press c_hyb[1] c_hyb[2] c_hyb[3]
+thermo_modify   norm no
+thermo          1000
+run             0
+print           "before: carbons with 2, 3, 4 neighbours $(c_hyb[1]:%.0f) $(c_hyb[2]:%.0f) $(c_hyb[3]:%.0f); energy $(pe/atoms:%.4f) per atom"
+min_style       cg
+minimize        1.0e-6 1.0e-8 1000 10000
+reset_timestep  0
+velocity        all create 300.0 20261228 mom yes rot yes dist gaussian
+fix             md all nvt temp 300.0 300.0 0.05
+timestep        0.0005
+run             20000
+print           "after: carbons with 2, 3, 4 neighbours $(c_hyb[1]:%.0f) $(c_hyb[2]:%.0f) $(c_hyb[3]:%.0f); energy $(pe/atoms:%.4f) per atom"
+write_data      caro1_after.data nocoeff
+write_dump      all xyz caro1_after.xyz modify element C

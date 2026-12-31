@@ -1,0 +1,27 @@
+# Carbon Explorer: Carbonate, Magnesite
+# Trigonal carbonate, calcite structure; 30 atoms (C6O18Mg6); a = 4.635 Å, c = 15.019 Å (hexagonal axes, 24 °C).
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.magnesite (30 atoms, positions as in the app)
+# and builds a 5 x 5 x 2 supercell (1,500 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was made (from the app's notes):
+# Magnesite, MgCO₃, has the calcite structure with the smaller magnesium ion in place of calcium, so its cell is
+# about 7% shorter in a. It forms when CO₂ reacts with magnesium-rich rocks such as peridotite and serpentinite, one
+# of the ways CO₂ can be locked away in rock for good. Positions are from the X-ray refinement at 24 °C by Markgraf
+# and Reeder (American Mineralogist 70, 590 (1985); COD 9000971). Bonds show only C–O.
+#
+# Run:     lmp -in in.magnesite          (takes about a second)
+# Writes:  magnesite_supercell.data (LAMMPS data file) and magnesite_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.magnesite
+replicate       5 5 2
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      magnesite_supercell.data nocoeff
+write_dump      all xyz magnesite_supercell.xyz modify element C O Mg
+print           "Built magnesite: 1500 atoms in a 5 x 5 x 2 supercell"

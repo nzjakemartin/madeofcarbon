@@ -1,0 +1,75 @@
+# Carbon Explorer: Sodiated glassy carbon (NaC8). Recreates the model shown in the app the way it was made:
+# grand canonical Monte Carlo (GCMC) of sodium at 300 K and chemical potential 2.5 eV in the fixed glassy carbon
+# framework (glassy_carbon_32722.data), stopped when the loading reaches NaC8 (4086 Na for 32722 C), then Monte
+# Carlo at that fixed number of sodium atoms to settle them. data.naglassy is the structure as shown.
+# Illustrative model, not fitted to sodium-ion battery data:
+#   Na-C:  UFF Lennard-Jones (eps 0.002434 eV, sigma 3.0442 A); carbon atoms do not move
+#   Na-Na: UFF Lennard-Jones (eps 0.001301 eV, sigma 2.6575 A) plus a screened Coulomb (Yukawa) repulsion
+#          14.3996 exp(-r/1.5)/r eV, standing in for Na+ whose electron has passed to the carbon
+#   both cut and shifted to zero at 10 A
+# The app's model was made with a small grid-based GCMC program (same potential, Na-C energies read from a 0.3 A
+# grid, same moves); this input does the same with LAMMPS's fix gcmc. The potential is written to a table first so
+# that fix gcmc can use its fast single-atom energies; moves closer than 0.5 A to any atom are rejected outright, as
+# their energy is huge. Check: a full run reached 4086 Na after 3040 cycles with an energy of 0.918 eV per Na,
+# against 0.913 eV in the app's program at the same loading, and 0.8925 eV per Na after the fixed-number stage.
+# The random numbers differ, so the result matches the app statistically, not atom for atom.
+#
+# Run:     lmp -in in.naglassy           (no KIM needed; 27 minutes on one core of a laptop)
+# Check:   lmp -var maxgc 1 -var nvt 2 -in in.naglassy    (10 GCMC cycles and 2 fixed-number cycles, 15 seconds)
+# Writes:  naglassy_tables.txt, naglassy_final.data, naglassy_final.xyz and log.lammps
+# Needs:   glassy_carbon_32722.data from the same folder
+
+variable        mu    index 2.5        # chemical potential of sodium (eV)
+variable        N     index 4086       # stop the GCMC at this many sodium atoms (NaC8)
+variable        maxgc index 1000       # at most this many blocks of 10 GCMC cycles
+variable        nvt   index 200        # fixed-number Monte Carlo cycles after that
+variable        seed  index 29494
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       glassy_carbon_32722.data
+variable        nNa equal count(all)-32722
+
+# the potential, cut and shifted at 10 A, written out as a table
+pair_style      hybrid/overlay lj/cut 10.0 yukawa 0.6666667 10.0
+pair_modify     shift yes
+pair_coeff      1 1 none
+pair_coeff      1 2 lj/cut 0.002434 3.0442
+pair_coeff      2 2 lj/cut 0.001301 2.6575
+pair_coeff      2 2 yukawa 14.3996
+pair_write      1 2 20000 rsq 0.05 10.0 naglassy_tables.txt NAC
+pair_write      2 2 20000 rsq 0.05 10.0 naglassy_tables.txt NANA
+pair_style      table linear 20000
+pair_coeff      1 2 naglassy_tables.txt NAC 10.0
+pair_coeff      2 2 naglassy_tables.txt NANA 10.0
+pair_coeff      1 1 naglassy_tables.txt NAC 10.0     # never used: carbon-carbon pairs are excluded below
+neighbor        2.0 bin
+neigh_modify    exclude type 1 1 every 1 delay 0 check yes
+group           na type 2
+
+# 1. GCMC: per cycle 200 insertion or deletion tries and 100 displacement tries (each a third, as in the app's run),
+#    in blocks of 10 cycles until there are N sodium atoms
+fix             gc na gcmc 1 200 100 2 ${seed} 300.0 ${mu} 0.5 overlap_cutoff 0.5
+thermo_style    custom step v_nNa pe f_gc[3] f_gc[4] f_gc[5] f_gc[6]    # Na, energy, insertion and deletion tries and successes
+thermo          10
+variable        k loop ${maxgc}
+label           grow
+run             10
+if "${nNa} >= ${N}" then "jump SELF grown"
+next            k
+jump            SELF grow
+label           grown
+unfix           gc
+variable        extra equal ${nNa}-${N}
+if "${extra} > 0" then "delete_atoms random count ${extra} yes na NULL $(v_seed+7) compress yes"
+print           "GCMC stage done: ${nNa} Na, Na:C 1:$(32722/v_nNa:%.2f)"
+
+# 2. fixed number of sodium atoms: displacement moves only, one try per sodium atom per cycle
+reset_timestep  0
+fix             mc na gcmc 1 0 ${N} 2 $(v_seed+1) 300.0 ${mu} 0.5 overlap_cutoff 0.5
+thermo_style    custom step v_nNa pe f_mc[1] f_mc[2]                     # Na, energy, displacement tries and successes
+run             ${nvt}
+print           "FINAL ${nNa} Na in 32722 C, Na:C 1:$(32722/v_nNa:%.2f), energy per Na $(pe/v_nNa:%.4f) eV"
+write_data      naglassy_final.data
+write_dump      all xyz naglassy_final.xyz modify element C Na

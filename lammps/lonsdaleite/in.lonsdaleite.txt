@@ -1,0 +1,26 @@
+# Carbon Explorer: Diamond, Lonsdaleite
+# Hexagonal diamond, sp³.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.lonsdaleite (4 atoms, positions as in the app)
+# and builds a 6 x 6 x 5 supercell (720 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# An ideal hexagonal crystal, P6₃/mmc, a = 2.52 Å and c = 4.12 Å, with the same bond length as diamond. Source
+# not recorded in the app.
+#
+# Run:     lmp -in in.lonsdaleite          (takes about a second)
+# Writes:  lonsdaleite_supercell.data (LAMMPS data file) and lonsdaleite_supercell.xyz (opens in OVITO, VMD or Jmol)
+# LAMMPS warns that the triclinic skew is large: that is the shape of this cell and does no harm here.
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.lonsdaleite
+replicate       6 6 5
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      lonsdaleite_supercell.data nocoeff
+write_dump      all xyz lonsdaleite_supercell.xyz modify element C
+print           "Built lonsdaleite: 720 atoms in a 6 x 6 x 5 supercell"

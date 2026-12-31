@@ -1,0 +1,94 @@
+# Carbon Explorer: Carbonaceous, Soot (20 mm in a candle flame)
+# A 14-primary soot aggregate in the gas on the centreline of a candle flame, 1,500 K and 1 atm.
+#
+# Recreates the box shown in Carbon Explorer: a 2.115 um cube (soot volume fraction 1 ppm) with the aggregate
+# (data.soot, 918,525 atoms, positions as in the app) at its centre. The major gases fill a 250 nm cube around it
+# at their number density at 1,500 K (N2, H2O, CO2, C2H2, H2, C2H4, CO, CH4, Ar, O2), and benzene, naphthalene,
+# phenanthrene, pyrene and four cross-linked PAHs from nc-AFM images fill the whole box, all at the counts in the
+# app. Molecules are placed at random, no molecule centre within 15 A of a primary sphere; in the cube no two atoms
+# of different molecules are closer than 2 A (the aromatics, about 60 nm apart, are not checked). The app's snapshot was made the same way in Python; the random positions differ,
+# so this matches it statistically, not atom for atom. Molecule shapes are the app's GFN2-xTB geometries (one file
+# each). No interatomic potential is set (pair_style zero) and nothing is run: at gas densities the structure is
+# just this random placement. Add a force field to simulate it. The overlap checks in the cube take about 6 minutes on one core.
+#
+# Run:     lmp -in in.soot
+# Writes:  soot_built.data and soot_built.xyz (1,243,546 atoms)
+# Needs:   data.soot and the mol.soot.* molecule files from the same folder
+
+variable        seed index 20261225
+units           real
+atom_style      molecular
+boundary        p p p
+region          box block 0 21148.5983 0 21148.5983 0 21148.5983
+create_box      5 box bond/types 1 extra/bond/per/atom 4 extra/special/per/atom 40
+mass            1 12.011    # C
+mass            2 1.008    # H
+mass            3 14.007    # N
+mass            4 15.999    # O
+mass            5 39.948    # Ar
+bond_style      zero
+bond_coeff      *
+pair_style      zero 2.0
+atom_modify     sort 0 0.0    # the 2.1 um box would need too many sorting bins
+pair_coeff      * *
+molecule        m1 mol.soot.1    # C6H6
+molecule        m2 mol.soot.2    # C10H8
+molecule        m3 mol.soot.3    # C14H10
+molecule        m4 mol.soot.4    # C16H10
+molecule        m5 mol.soot.5    # C66H32
+molecule        m6 mol.soot.6    # C30H14
+molecule        m7 mol.soot.7    # C27H14
+molecule        m8 mol.soot.8    # C37H17
+molecule        m9 mol.soot.9    # C2H2
+molecule        m10 mol.soot.10    # H2
+molecule        m11 mol.soot.11    # CO
+molecule        m12 mol.soot.12    # CO2
+molecule        m13 mol.soot.13    # H2O
+molecule        m14 mol.soot.14    # O2
+molecule        m15 mol.soot.15    # CH4
+molecule        m16 mol.soot.16    # C2H4
+molecule        m17 mol.soot.17    # N2
+molecule        m18 mol.soot.18    # Ar
+region          cube block 9324.2992 11824.2992 9324.2992 11824.2992 9324.2992 11824.2992 units box
+region          s1 sphere 10611.7246 10618.3438 10466.6485 70.01 side out units box
+region          s2 sphere 10543.9067 10682.8936 10472.0597 70.01 side out units box
+region          s3 sphere 10534.5976 10625.4858 10398.4469 70.01 side out units box
+region          s4 sphere 10663.7754 10715.3075 10326.2014 70.01 side out units box
+region          s5 sphere 10595.1742 10742.7032 10421.3713 70.01 side out units box
+region          s6 sphere 10687.5401 10751.5027 10409.2714 70.01 side out units box
+region          s7 sphere 10570.0036 10589.3864 10545.2660 70.01 side out units box
+region          s8 sphere 10473.6787 10530.8301 10527.8618 70.01 side out units box
+region          s9 sphere 10547.3107 10505.5875 10580.1068 70.01 side out units box
+region          s10 sphere 10539.5035 10397.0244 10682.8019 70.01 side out units box
+region          s11 sphere 10543.6149 10412.4683 10590.5806 70.01 side out units box
+region          s12 sphere 10460.7421 10443.8246 10560.2491 70.01 side out units box
+region          s13 sphere 10500.8303 10464.2297 10735.0989 70.01 side out units box
+region          s14 sphere 10486.6333 10433.9642 10822.5754 70.01 side out units box
+region          gascube intersect 15 cube s1 s2 s3 s4 s5 s6 s7 s8 s9 s10 s11 s12 s13 s14
+region          gasbox intersect 15 box s1 s2 s3 s4 s5 s6 s7 s8 s9 s10 s11 s12 s13 s14
+# major gases in the central cube, largest group first, no two atoms of different molecules closer than 2 A
+create_atoms    0 random 48001 $(v_seed+170) gascube mol m17 $(v_seed+171) overlap 2 maxtry 100    # N2
+create_atoms    0 random 11231 $(v_seed+130) gascube mol m13 $(v_seed+131) overlap 2 maxtry 100    # H2O
+create_atoms    0 random 4890 $(v_seed+120) gascube mol m12 $(v_seed+121) overlap 2 maxtry 100    # CO2
+create_atoms    0 random 2827 $(v_seed+90) gascube mol m9 $(v_seed+91) overlap 2 maxtry 100    # C2H2
+create_atoms    0 random 2674 $(v_seed+100) gascube mol m10 $(v_seed+101) overlap 2 maxtry 100    # H2
+create_atoms    0 random 2292 $(v_seed+160) gascube mol m16 $(v_seed+161) overlap 2 maxtry 100    # C2H4
+create_atoms    0 random 2139 $(v_seed+110) gascube mol m11 $(v_seed+111) overlap 2 maxtry 100    # CO
+create_atoms    0 random 1528 $(v_seed+150) gascube mol m15 $(v_seed+151) overlap 2 maxtry 100    # CH4
+create_atoms    0 random 574 $(v_seed+180) gascube mol m18 $(v_seed+181) overlap 2 maxtry 100    # Ar
+create_atoms    0 random 229 $(v_seed+140) gascube mol m14 $(v_seed+141) overlap 2 maxtry 100    # O2
+# aromatics through the whole box: about 60 nm apart, so no overlap check (it would add about 15 minutes)
+create_atoms    0 random 7405 $(v_seed+10) gasbox mol m1 $(v_seed+11)    # benzene
+create_atoms    0 random 1481 $(v_seed+20) gasbox mol m2 $(v_seed+21)    # naphthalene
+create_atoms    0 random 165 $(v_seed+30) gasbox mol m3 $(v_seed+31)    # phenanthrene
+create_atoms    0 random 576 $(v_seed+40) gasbox mol m4 $(v_seed+41)    # pyrene
+create_atoms    0 random 12 $(v_seed+50) gasbox mol m5 $(v_seed+51)    # A1
+create_atoms    0 random 12 $(v_seed+60) gasbox mol m6 $(v_seed+61)    # A30
+create_atoms    0 random 12 $(v_seed+70) gasbox mol m7 $(v_seed+71)    # A35
+create_atoms    0 random 12 $(v_seed+80) gasbox mol m8 $(v_seed+81)    # A38
+read_data       data.soot add append group particle
+variable        nat equal count(all)
+if "${nat} != 1243546" then "print 'Only ${nat} of 1243546 atoms were placed; try another seed: lmp -var seed 12345 -in in.soot'" "quit 1"
+print           "Built soot: ${nat} atoms in a 21148.6 A cube"
+write_data      soot_built.data nocoeff
+write_dump      all xyz soot_built.xyz modify element C H N O Ar

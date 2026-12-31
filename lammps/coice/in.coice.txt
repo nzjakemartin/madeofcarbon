@@ -1,0 +1,26 @@
+# Carbon Explorer: Monoxide, Interstellar ice
+# Molecular crystal, the ice on interstellar dust.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.coice (8 atoms, positions as in the app)
+# and builds a 4 x 4 x 4 supercell (512 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# The cell edge, 5.636 Å, from neutron diffraction at 14 K (Wang et al., AIP Advances 2020). Molecular centres
+# from the first X-ray structure (Vegard, Z. Phys. 1930, COD 1010305), with C≡O set to 1.13 Å, its length in the
+# free molecule.
+#
+# Run:     lmp -in in.coice          (takes about a second)
+# Writes:  coice_supercell.data (LAMMPS data file) and coice_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.coice
+replicate       4 4 4
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      coice_supercell.data nocoeff
+write_dump      all xyz coice_supercell.xyz modify element C O
+print           "Built coice: 512 atoms in a 4 x 4 x 4 supercell"

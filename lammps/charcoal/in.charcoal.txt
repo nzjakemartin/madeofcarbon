@@ -1,0 +1,26 @@
+# Carbon Explorer: Glassy carbon, Disordered
+# Atomistic model of glassy carbon.
+#
+# Recreates the structure shown in Carbon Explorer: reads the model in data.charcoal (32722 atoms, positions as in the app)
+# and writes it out again; at 75.8 x 75.8 x 75.8 A it is already a periodic model, so it is not replicated. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# 32,722 carbon atoms in a periodic 75.8 Å box at 1.5 g/cm³, from the 1_5gccfull model (de Tomas, Suarez-
+# Martinez and Marks, Carbon 2016; Martin et al., Phys. Rev. Lett. 2019). Its 19 three-membered rings were
+# removed by hand (43 atoms), leaving 3 atoms with a single bond.
+#
+# Run:     lmp -in in.charcoal          (takes about a second)
+# Writes:  charcoal_supercell.data (LAMMPS data file) and charcoal_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.charcoal
+# (no replicate: the model is already large)
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      charcoal_supercell.data nocoeff
+write_dump      all xyz charcoal_supercell.xyz modify element C
+print           "Built charcoal: 32722 atoms in a 1 x 1 x 1 supercell"

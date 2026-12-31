@@ -1,0 +1,92 @@
+# Carbon Explorer: Amorphous carbon (ta-C). Recreates the model shown in the app by the run that made it:
+# 8000 carbon atoms placed at random at 3.0 g/cm3, melted, quenched from 5000 K to 300 K over 2 ps and relaxed,
+# with Marks's carbon EDIP (Marks, Phys. Rev. B 63, 035401, 2000) through OpenKIM. The app's run used LAMMPS
+# 2 Aug 2023 on 4 MPI processes; on another version or process count the trajectory differs, so the result matches
+# the app statistically (density, sp3 fraction), not atom for atom. data.aedip is the structure as shown.
+#
+# Needs LAMMPS with the KIM package (the Windows installer's LAMMPS has none: use a Linux, WSL or conda-forge
+# build, e.g. conda install -c conda-forge lammps kim-api openkim-models) and this OpenKIM model:
+#   kim-api-collections-management install user EDIP_LAMMPS_Marks_2000_C__MO_374144505645_000
+#   (this also installs its driver, EDIP_LAMMPS__MD_783584031339_000)
+#
+# Run:     mpirun -np 4 lmp -in in.aedip   (4.5 ps of MD on 8000 atoms: 27 minutes on 4 cores for the app's run)
+# Check:   lmp -var N 1000 -var scale 0.05 -in in.aedip    (small, short version, a minute or two)
+# Change size or density:  lmp -var N 4000 -var rho 3.2 -in in.aedip
+# Writes:  taC_edip_final.data, taC_edip_final.xyz, taC_traj.lammpstrj, restart files and log.lammps
+
+variable        N    index 8000         # atoms
+variable        rho  index 3.0          # g/cm3
+variable        seed index 4928459
+variable        scale index 1.0          # run-length factor; 1 = the full protocol
+
+print           "Needs LAMMPS with the KIM package and the EDIP model in the header; if LAMMPS stops at the kim command below, this build lacks one of them."
+
+kim             init EDIP_LAMMPS_Marks_2000_C__MO_374144505645_000 metal
+atom_style      atomic
+boundary        p p p
+
+variable        L equal (${N}*12.011/6.02214076e23/${rho}*1e24)^(1.0/3.0)
+region          box block 0 ${L} 0 ${L} 0 ${L}
+create_box      1 box
+create_atoms    1 random ${N} ${seed} box overlap 1.3 maxtry 1000
+mass            1 12.011
+kim             interactions C
+
+neighbor        1.0 bin
+neigh_modify    every 1 delay 0 check yes
+
+# coordination with a 1.85 A cutoff: counts of 4-, 3- and 2-fold carbon
+compute         cn all coord/atom cutoff 1.85
+variable        is4 atom c_cn==4
+variable        is3 atom c_cn==3
+variable        is2 atom c_cn==2
+compute         n4 all reduce sum v_is4
+compute         n3 all reduce sum v_is3
+compute         n2 all reduce sum v_is2
+variable        sp3 equal c_n4/atoms
+variable        sp2 equal c_n3/atoms
+variable        sp1 equal c_n2/atoms
+
+thermo          500
+thermo_style    custom step time temp pe press v_sp3 v_sp2 v_sp1
+thermo_modify   flush yes
+
+# 0. remove close contacts from the random start
+minimize        1.0e-3 1.0e-3 100 1000
+reset_timestep  0
+
+restart         5000 taC.restart.1 taC.restart.2
+dump            traj all custom 2000 taC_traj.lammpstrj id x y z c_cn
+dump_modify     traj sort id
+
+# 1. randomise: 1 ps at 9000 K, 0.2 fs steps
+timestep        0.0002
+velocity        all create 9000 ${seed} mom yes rot yes dist gaussian
+fix             nvt all nvt temp 9000 9000 0.02
+run             $(round(5000*v_scale))
+unfix           nvt
+
+# 2. liquid: 1 ps at 5000 K, 0.5 fs steps
+timestep        0.0005
+fix             nvt all nvt temp 5000 5000 0.05
+run             $(round(2000*v_scale))
+unfix           nvt
+
+# 3. quench: 5000 K to 300 K over 2 ps
+fix             nvt all nvt temp 5000 300 0.05
+run             $(round(4000*v_scale))
+unfix           nvt
+
+# 4. hold: 0.5 ps at 300 K
+fix             nvt all nvt temp 300 300 0.05
+run             $(round(1000*v_scale))
+unfix           nvt
+
+# 5. relax at fixed volume, report and save
+undump          traj
+min_style       cg
+minimize        1.0e-8 1.0e-6 5000 50000
+run             0
+print           "FINAL sp3 ${sp3}  sp2 ${sp2}  sp ${sp1}  (1.85 A cutoff)"
+write_data      taC_edip_final.data
+write_dump      all xyz taC_edip_final.xyz modify sort id element C

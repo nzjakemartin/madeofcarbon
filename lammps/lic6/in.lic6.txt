@@ -1,0 +1,25 @@
+# Carbon Explorer: Graphite, LiC₆ in a battery
+# Stage-1 graphite intercalation compound.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.lic6 (7 atoms, positions as in the app)
+# and builds a 5 x 5 x 6 supercell (1,050 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# An ideal stage-1 intercalation compound, P6/mmm, a = 4.305 Å and c = 3.706 Å. Source not recorded in the app.
+#
+# Run:     lmp -in in.lic6          (takes about a second)
+# Writes:  lic6_supercell.data (LAMMPS data file) and lic6_supercell.xyz (opens in OVITO, VMD or Jmol)
+# LAMMPS warns that the triclinic skew is large: that is the shape of this cell and does no harm here.
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.lic6
+replicate       5 5 6
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      lic6_supercell.data nocoeff
+write_dump      all xyz lic6_supercell.xyz modify element C Li
+print           "Built lic6: 1050 atoms in a 5 x 5 x 6 supercell"

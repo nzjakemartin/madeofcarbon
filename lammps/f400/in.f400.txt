@@ -1,0 +1,41 @@
+# Carbon Explorer: Porous carbon, Activated carbon F400
+# Atomistic model of activated carbon F400 (paper pending); 105,946 atoms (C96508H6359O3079); a = b = c = 129.1 Å.
+#
+# Builds the structure shown in Carbon Explorer from data.f400 (105,946 atoms, positions as in the app) and measures
+# it: the radial distribution function to 8 A (all pairs and carbon-carbon, in rdf_f400.txt); how many carbons have
+# 2, 3 and 4 neighbours within 1.85 A (the app's sp, sp2 and sp3 count). No interatomic potential is set and nothing
+# moves: a ReaxFF C/H/O check would suit it, but at this size it needs a cluster; this writes the model as
+# published, ready for a force field of your choice.
+#
+# How the model was made (from the app's notes):
+# Filtrasorb 400 (F400) is a granular activated carbon that Calgon Carbon makes from bituminous coal; water
+# treatment plants use it to take organic contaminants, including PFAS, out of drinking water. This is an atomistic
+# model of F400: 105,946 atoms (96,508 carbon, 6,359 hydrogen and 3,079 oxygen) in a periodic 129.1 Å cell at 0.94
+# g/cm³, with H/C 0.066 and O/C 0.032. Counting bonded neighbours, 87% of the carbons are sp², 9% sp and 4% sp³.
+# Most oxygen atoms sit in C–O–H groups (1,349) or between two carbons, as ethers or in rings (1,116); 400 are
+# bonded to one carbon only, as in C=O, and the other 214 are in other arrangements, some loose in the pores. The
+# paper describing the model and how it was made is pending. Only the region within the fog is drawn at any time,
+# and it is rebuilt as you move.
+#
+# Run:     lmp -in in.f400          (takes a few seconds)
+# Writes:  rdf_f400.txt and f400.xyz; the counts are printed at the end
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.f400
+pair_style      zero 8.5       # no interactions: only the neighbour list the measurements need
+pair_coeff      * *
+group           carb type 1
+compute         cn carb coord/atom cutoff 1.85
+variable        sp  atom "type==1 && c_cn<=2"
+variable        sp2 atom "type==1 && c_cn==3"
+variable        sp3 atom "type==1 && c_cn>=4"
+compute         hyb carb reduce sum v_sp v_sp2 v_sp3
+compute         r all rdf 200 * * 1 1 cutoff 8.0
+fix             r all ave/time 1 1 1 c_r[*] file rdf_f400.txt mode vector
+thermo_style    custom step atoms c_hyb[1] c_hyb[2] c_hyb[3]
+thermo_modify   norm no
+run             0
+print           "f400: carbons with 2, 3, 4 neighbours: $(c_hyb[1]:%.0f) $(c_hyb[2]:%.0f) $(c_hyb[3]:%.0f)"
+write_dump      all xyz f400.xyz modify element C H O

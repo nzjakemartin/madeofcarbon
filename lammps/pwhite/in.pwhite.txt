@@ -1,0 +1,26 @@
+# Carbon Explorer: Prussian blue, Prussian white, discharged
+# Sodium-filled framework, battery cathode (discharged).
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.pwhite (64 atoms, positions as in the app)
+# and builds a 2 x 2 x 2 supercell (512 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# An idealised cubic model, a = 10.41 Å, the cube-equivalent size of the monoclinic cell measured by Ojwang et
+# al. (Dalton Trans. 2020). Fe–C and C≡N taken from Prussian blue, which leaves Fe–N at 2.16 Å. Every Fe(CN)₆
+# site filled, both irons Fe(II), and one Na⁺ at the centre of each small cube.
+#
+# Run:     lmp -in in.pwhite          (takes about a second)
+# Writes:  pwhite_supercell.data (LAMMPS data file) and pwhite_supercell.xyz (opens in OVITO, VMD or Jmol)
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.pwhite
+replicate       2 2 2
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      pwhite_supercell.data nocoeff
+write_dump      all xyz pwhite_supercell.xyz modify element C N Na Fe
+print           "Built pwhite: 512 atoms in a 2 x 2 x 2 supercell"

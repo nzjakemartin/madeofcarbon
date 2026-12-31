@@ -1,0 +1,25 @@
+# Carbon Explorer: Graphite, Hexagonal (Bernal)
+# Hexagonal, AB stacked sp² layers.
+#
+# Recreates the structure shown in Carbon Explorer: reads the unit cell in data.graphite (4 atoms, positions as in the app)
+# and builds a 6 x 6 x 3 supercell (432 atoms) with LAMMPS. No potential is set and nothing is simulated.
+#
+# How the model was built:
+# An ideal AB-stacked crystal, P6₃/mmc, a = 2.464 Å and c = 6.711 Å. Source not recorded in the app.
+#
+# Run:     lmp -in in.graphite          (takes about a second)
+# Writes:  graphite_supercell.data (LAMMPS data file) and graphite_supercell.xyz (opens in OVITO, VMD or Jmol)
+# LAMMPS warns that the triclinic skew is large: that is the shape of this cell and does no harm here.
+
+units           metal
+atom_style      atomic
+boundary        p p p
+read_data       data.graphite
+replicate       6 6 3
+pair_style      zero 2.0       # no interactions; LAMMPS only needs a pair style to finish setting up
+pair_coeff      * *
+fix             hold all nve    # with run 0 this moves nothing; it lets LAMMPS finish its setup quietly
+run             0
+write_data      graphite_supercell.data nocoeff
+write_dump      all xyz graphite_supercell.xyz modify element C
+print           "Built graphite: 432 atoms in a 6 x 6 x 3 supercell"
