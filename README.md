@@ -37,7 +37,7 @@ The object photos come from Wikimedia Commons, except the apple cider vinegar, w
 
 | Object | Photographer | Licence | Source | Changes |
 |---|---|---|---|---|
-| Seashell | Fritzmann2002 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:Trachycardium_egmontianum_shells.png) | one shell cut out |
+| Seashell | Fritzmann2002 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:Trachycardium_egmontianum_shells.png) | one shell cut out; brightness and contrast raised |
 | Lighter | Anton Zelenov | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [Commons](https://commons.wikimedia.org/wiki/File:Cricket_Lighter_isolated.jpg) | background removed |
 | Tealight | Thomas Wydra | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Teelicht.jpg) | background removed |
 | Lemon-lime soft drink | Connor J Williams | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | [Commons](https://commons.wikimedia.org/wiki/File:Sprite_lemon_lime_1.jpg) | background removed |
