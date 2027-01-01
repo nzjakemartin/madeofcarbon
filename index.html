@@ -2282,12 +2282,13 @@ function build(){
   // 2 mm graphite-and-clay lead sharpened to a point, bare wood cone, hexagonal yellow-orange barrel, metal ferrule, pink eraser
   const pen=new T.Group(),RO=3.9e-3,RI=RO*Math.cos(Math.PI/6),ax0=YT+RI,LT=5e-3,WT=2.2e-2,BE=1.58e-1,FE=1.7e-1,EE=1.76e-1;
   const lr=y=>1.2e-4+(1e-3-1.2e-4)*Math.min(1,y/LT);SC.lr=lr(1.5e-3);
-  const tipProf=[[0,0],[1.2e-4,0],[1e-3,LT],[RI*.99,WT],[0,WT]];
-  const tg=new T.LatheGeometry(tipProf.map(([r,y])=>new T.Vector2(r,y)),48);
-  const tc=[],tp=tg.attributes.position,cLead=new T.Color(0x3b3d40),cWood=new T.Color(0xdcb68c);
-  for(let i=0;i<tp.count;i++){const c=tp.getY(i)<=LT+1e-6?cLead:cWood;tc.push(c.r,c.g,c.b);}
-  tg.setAttribute('color',new T.Float32BufferAttribute(tc,3));tg.computeVertexNormals();
-  pen.add(new T.Mesh(tg,new T.MeshStandardMaterial({vertexColors:true,metalness:.25,roughness:.55,envMap:env})));
+  // two separate pieces so the graphite lead and the bare wood meet at a sharp edge, not a blend:
+  // the lead cone (dark, with a soft graphite sheen) runs a little way into the wood, and the wood cone starts with a small lip around it
+  const lathe=(pts,n)=>{const g=new T.LatheGeometry(pts.map(([r,y])=>new T.Vector2(r,y)),n);g.computeVertexNormals();return g;};
+  pen.add(new T.Mesh(lathe([[0,0],[1.2e-4,0],[1e-3,LT],[1e-3,LT+1.5e-3],[0,LT+1.5e-3]],48),
+    new T.MeshStandardMaterial({color:0x2b2d31,metalness:.55,roughness:.32,envMap:env})));
+  pen.add(new T.Mesh(lathe([[0,LT],[1.16e-3,LT],[RI*.99,WT],[0,WT]],48),
+    new T.MeshStandardMaterial({color:0xa97b4c,metalness:0,roughness:.9})));
   const bar=new T.Mesh(new T.CylinderGeometry(RO,RO,BE-WT,6,1,false),new T.MeshStandardMaterial({color:0xd06a02,metalness:0,roughness:.6,envMap:env,flatShading:true}));
   bar.position.y=(WT+BE)/2;pen.add(bar);
   const fer=new T.Mesh(new T.CylinderGeometry(RI*1.02,RI*1.02,FE-BE,48,1,false),new T.MeshStandardMaterial({color:0xc9ced2,metalness:.85,roughness:.25,envMap:env}));
